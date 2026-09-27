@@ -28,7 +28,7 @@ public class User {
     private String role;
 
     @Column(name = "password_hash", nullable = false)
-    private String passwordHash;
+    private String password;
 
     @Timestamp
     @Column(name = "created_at", updatable = false)
