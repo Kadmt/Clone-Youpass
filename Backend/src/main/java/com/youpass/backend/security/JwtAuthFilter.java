@@ -1,4 +1,59 @@
 package com.youpass.backend.security;
 
-public class JwtAuthFilter {
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
+import org.springframework.stereotype.Component;
+import org.springframework.web.filter.OncePerRequestFilter;
+
+import java.io.IOException;
+
+@Component
+public class JwtAuthFilter extends OncePerRequestFilter {
+    @Autowired
+    private JwtService jwtService;
+
+    @Autowired
+    private CustomUserDetailService customUserDetailService;
+
+    @Override
+    protected void doFilterInternal(HttpServletRequest request,
+                                    HttpServletResponse response,
+                                    FilterChain filterChain) throws ServletException, IOException
+                                    {
+    // 1. Lấy header Authorization
+    String authHeader = request.getHeader("Authorization");
+
+    //2. Không có header hăọc sai đinh dạng -> cho đi tiếp
+    if (authHeader == null || !authHeader.startsWith("Bearer ")) {
+        filterChain.doFilter(request, response);
+        return;
+    }
+    //3. Cắt bỏ tiền tố "Bearer " chỉ để lấy token
+    String token = authHeader.substring(7);
+
+    //4. Token hợp lệ và request naỳ chưa đưỡc xác thực
+    if (jwtService.isTokenValid(token) && SecurityContextHolder.getContext().getAuthentication() == null) {
+
+        String email = jwtService.extractEmail(token);
+        UserDetails userDetails = customUserDetailService.loadUserByUsername(email);
+
+        UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
+                userDetails, null, userDetails.getAuthorities());
+        authentication.setDetails(
+                new WebAuthenticationDetailsSource().buildDetails(request));
+
+        // 5. Đánh dấu request này là "đã đăng nhập"
+        SecurityContextHolder.getContext().setAuthentication(authentication);
+    }
+
+    //6. Luôn cho đi tiếp đến filter kế tiếp
+    filterChain.doFilter(request, response);
+    }
 }
