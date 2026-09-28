@@ -1,16 +1,11 @@
 package com.youpass.backend.service;
 
-import com.youpass.backend.dto.request.SigninRequestDto;
-import com.youpass.backend.dto.request.SignupRequestDto;
+import com.youpass.backend.dto.request.LoginRequest;
 import com.youpass.backend.entity.User;
 import com.youpass.backend.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.security.core.userdetails.UserDetailsService;
-import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
-import org.springframework.web.bind.annotation.RequestBody;
 
 import java.util.List;
 
@@ -31,7 +26,7 @@ public class UserService {
         return userRepository.save(user);
     }
 
-    public String login(SigninRequestDto user) {
+    public String login(LoginRequest user) {
         return "Success";
     }
 
