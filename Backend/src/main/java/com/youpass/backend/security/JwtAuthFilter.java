@@ -30,7 +30,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
     // 1. Lấy header Authorization
     String authHeader = request.getHeader("Authorization");
 
-    //2. Không có header hăọc sai đinh dạng -> cho đi tiếp
+    //2. Không có header hăọc sai đinh dạng -> cho đi tiếp ( vì đó là request đăng kí/ đăng nhập)
     if (authHeader == null || !authHeader.startsWith("Bearer ")) {
         filterChain.doFilter(request, response);
         return;

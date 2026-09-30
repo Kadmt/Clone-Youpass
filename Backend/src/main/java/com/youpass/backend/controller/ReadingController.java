@@ -20,17 +20,17 @@ public class ReadingController {
     @Autowired
     private TestGroupService testGroupService;
 
-    @GetMapping("/passages")
+    @GetMapping("/public/passages")
     public ResponseEntity<List<PassageListDto>> getAllPassages() {
         return ResponseEntity.ok(readingService.getAllPassages());
     }
 
-    @GetMapping("/passage/{id}")
+    @GetMapping("/auth/passage/{id}")
     public ResponseEntity<PassageDetailDto> getPassageDetail(@PathVariable Long id) {
         return ResponseEntity.ok(readingService.getPassageDetail(id));
     }
 
-    @PostMapping("/passage/{id}/submit")
+    @PostMapping("/auth/passage/{id}/submit")
     public ResponseEntity<SubmissionReadingResultDto> submit(
             @PathVariable Long id,
             @RequestParam Long userId,
@@ -39,19 +39,19 @@ public class ReadingController {
         return ResponseEntity.ok(result);
     }
 
-    @GetMapping({"/passages/submissions/{id}", "/passages/submission/{id}"})
+    @GetMapping({"/auth/passages/submissions/{id}", "/auth/passages/submission/{id}"})
     public ResponseEntity<ReadingPassageReviewDto> getSubmissionReview(@PathVariable Long id) {
         ReadingPassageReviewDto result = readingService.getSubmissionReview(id);
         return ResponseEntity.ok(result);
     }
 
-    @GetMapping("/test-groups")
+    @GetMapping("/public/test-groups")
     public ResponseEntity<List<TestGroupDto>> getAllReadingTestGroups() {
         List<TestGroupDto> result = testGroupService.getAllReadingFullTest();
         return ResponseEntity.ok(result);
     }
 
-    @GetMapping("/test-groups/{testGroupId}/passages")
+    @GetMapping("/auth/test-groups/{testGroupId}/passages")
     public ResponseEntity<ReadingTestGroupDetailDto> getTestGroupPassages(@PathVariable Long testGroupId) {
         ReadingTestGroupDetailDto result = readingService.getFullTest(testGroupId);
         return ResponseEntity.ok(result);

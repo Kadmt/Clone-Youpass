@@ -21,17 +21,17 @@ public class ListeningController {
     @Autowired
     private ListeningService listeningService;
 
-    @GetMapping("/tracks")
+    @GetMapping("/public/tracks")
     public ResponseEntity<List<ListeningTrackDto>> getAllListeningTracks() {
         return ResponseEntity.ok(listeningService.getAllListeningTracks());
     }
 
-    @GetMapping("/tracks/{id}")
+    @GetMapping("/auth/tracks/{id}")
     public ResponseEntity<ListeningTrackDto> getListeningTrackDetail(@PathVariable Long id) {
         return ResponseEntity.ok(listeningService.getListeningTrackDetail(id));
     }
 
-    @PostMapping("/tracks/{id}/submit")
+    @PostMapping("/auth/tracks/{id}/submit")
     public ResponseEntity<SubmissionListeningResultDto> submit(
             @PathVariable Long id,
             @RequestParam Long userId,  // tạm thời nhận userId để test Postman
@@ -41,24 +41,23 @@ public class ListeningController {
         return ResponseEntity.ok(listeningService.submitAnswers(userId, id, request));
     }
 
-    @GetMapping("/submissions")
+    @GetMapping("/auth/submissions")
     public ResponseEntity<List<SubmissionHistoryDto>> getSubmissionList(@RequestParam Long userId) {
         return ResponseEntity.ok(listeningService.getListeningSubmissionHistory(userId));
     }
 
-    @GetMapping("/submissions/{id}")
+    @GetMapping("/auth/submissions/{id}")
     public ResponseEntity<ListeningTrackReviewDto> getSubmissionReview(@PathVariable Long id) {
         return ResponseEntity.ok(listeningService.getOneListeningSubmissionResult(id));
     }
 
-    @GetMapping("/test-groups")
+    @GetMapping("/public/test-groups")
     public ResponseEntity<List<TestGroupDto>> getAllListeningTestGroups() {
         return ResponseEntity.ok(testGroupService.getAllListeningFullTest());
     }
 
-    @GetMapping("/test-groups/{testGroupId}/tracks")
+    @GetMapping("/auth/test-groups/{testGroupId}/tracks")
     public ResponseEntity<ListeningTestGroupDetailDto> getOneListeningFullTestDetail(@PathVariable Long testGroupId) {
         return ResponseEntity.ok(listeningService.getOneFullTestListening(testGroupId));
-
     }
 }

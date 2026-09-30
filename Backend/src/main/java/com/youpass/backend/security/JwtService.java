@@ -22,6 +22,8 @@ public class JwtService {
     @Value("${jwt.access-expiration}")  // biến tử application.properties
     private long accessExpiration;
 
+
+    //chuyển secret key từ dạng plain text sang binary string
     private SecretKey getSigningKey() {
         return Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
     }
