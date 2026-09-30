@@ -1,10 +1,12 @@
 package com.youpass.backend.entity;
 
 
+import com.youpass.backend.enums.WritingTaskNumber;
+import com.youpass.backend.enums.WritingTaskType;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
-import org.aspectj.weaver.ast.Test;
+
 
 @Entity
 @Table(name = "writing_prompts")
@@ -23,9 +25,20 @@ public class WritingPrompt {
     @Column( name = "order_index")
     private Long orderIndex;
 
+    @Enumerated(EnumType.STRING)
+    @Column( name = "task_number")
+    private WritingTaskNumber taskNumber;
+
     @Column( name = "title")
     private String title;
 
     @Column( name = "content", columnDefinition = "TEXT")
     private String content;
+
+    @Enumerated(EnumType.STRING)
+    @Column( name = "type", nullable = false)
+    private WritingTaskType type;
+
+    @Column( name = "image_url")
+    private String imageUrl;
 }

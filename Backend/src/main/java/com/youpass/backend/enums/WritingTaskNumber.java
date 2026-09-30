@@ -1,5 +1,5 @@
 package com.youpass.backend.enums;
 
-public enum WritingTaskType {
+public enum WritingTaskNumber {
     TASK1, TASK2
 }
