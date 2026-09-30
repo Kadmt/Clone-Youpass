@@ -21,13 +21,4 @@ public class UserController {
         return ResponseEntity.ok(userService.getAllUser());
     }
 
-//    @PostMapping("/register")
-//    public User register(@RequestBody User user) {
-//        return userService.register(user);
-//    }
-//
-//    @PostMapping("/login")
-//    public String login(@RequestBody User user) {
-//        return "Success";
-//    }
 }
