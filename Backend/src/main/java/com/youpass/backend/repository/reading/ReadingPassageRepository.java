@@ -15,4 +15,5 @@ public interface ReadingPassageRepository extends JpaRepository<ReadingPassage, 
     public List<ReadingPassage> findByTestGroupIdOrderByOrderIndexAsc(Long testGroupId);
 
 
+
 }

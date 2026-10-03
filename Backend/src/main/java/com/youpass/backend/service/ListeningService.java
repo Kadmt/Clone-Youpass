@@ -9,6 +9,7 @@ import com.youpass.backend.repository.TestGroupRepository;
 import com.youpass.backend.repository.UserRepository;
 import com.youpass.backend.repository.listening.ListeningTrackRepository;
 import com.youpass.backend.common.utils.ScoringService;
+import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,25 +20,21 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
+@RequiredArgsConstructor  // lombok tự sinh các contructor cho field final --> constructor injection
 public class ListeningService {
 
-    @Autowired
-    private ListeningTrackRepository listeningTrackRepository;
+    private final ListeningTrackRepository listeningTrackRepository;   // injected fields bất biến an toàn tuyệt đối
 
-    @Autowired
-    private TestGroupRepository testGroupRepository;
+    private final TestGroupRepository testGroupRepository;
 
-    @Autowired
-    private UserRepository userRepository;
+    private final UserRepository userRepository;
 
-    @Autowired
-    private SubmissionRepository submissionRepository;
+    private final SubmissionRepository submissionRepository;
 
-    @Autowired
-    private ObjectMapper objectMapper;
+    private final ObjectMapper objectMapper;
 
-    @Autowired
-    private ScoringService scoringService;
+    private final  ScoringService scoringService;
+
 
     // lấy tất cả các listening tracks
     public List<ListeningTrackDto> getAllListeningTracks() {
@@ -77,7 +74,7 @@ public class ListeningService {
         List<ListeningQuestion> questions = listeningTrack.getQuestions();
 
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new ResourceNotFoundException("Can not find user with ID: " + userId));
+                .orElseThrow(() -> new ResourceNotFoundException("Can not find user with Id: " + userId));
 
         Map<Long, String> userAnswers = (answers != null && answers.getAnswers() != null) ? answers.getAnswers() : Collections.emptyMap();
 

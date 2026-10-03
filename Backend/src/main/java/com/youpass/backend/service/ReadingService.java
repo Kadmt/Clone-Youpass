@@ -3,6 +3,7 @@ package com.youpass.backend.service;
 import com.youpass.backend.common.utils.ScoringService;
 import com.youpass.backend.entity.*;
 import com.youpass.backend.repository.TestGroupRepository;
+import lombok.RequiredArgsConstructor;
 import tools.jackson.databind.ObjectMapper;
 import com.youpass.backend.dto.request.SubmitAnswersRequest;
 import com.youpass.backend.dto.response.*;
@@ -21,24 +22,19 @@ import java.util.Map;
 
 @Service
 @Transactional(readOnly = true)
+@RequiredArgsConstructor
 public class ReadingService {
-    @Autowired
-    private TestGroupRepository testGroupRepository;
+    private final TestGroupRepository testGroupRepository;
 
-    @Autowired
-    private ReadingPassageRepository passageRepository;
+    private final ReadingPassageRepository passageRepository;
 
-    @Autowired
-    private SubmissionRepository submissionRepository;
+    private final SubmissionRepository submissionRepository;
 
-    @Autowired
-    private UserRepository userRepository;
+    private final UserRepository userRepository;
 
-    @Autowired
-    private ObjectMapper objectMapper;
+    private final ObjectMapper objectMapper;
 
-    @Autowired
-    private ScoringService scoringService;
+    private final ScoringService scoringService;
 
     // lấy danh sách đề
     public List<PassageListDto> getAllPassages() {

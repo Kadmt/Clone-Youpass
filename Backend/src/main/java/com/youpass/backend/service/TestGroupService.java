@@ -4,15 +4,17 @@ package com.youpass.backend.service;
 import com.youpass.backend.dto.response.TestGroupDto;
 import com.youpass.backend.entity.TestGroup;
 import com.youpass.backend.repository.TestGroupRepository;
+import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 
 @Service
+@RequiredArgsConstructor
 public class TestGroupService {
-    @Autowired
-    private TestGroupRepository testGroupRepository;
+
+    private final TestGroupRepository testGroupRepository;
 
     public List<TestGroupDto> getAllReadingFullTest() {
         List<TestGroup> AllReadingFullTest = testGroupRepository.findBySkillType("reading");
