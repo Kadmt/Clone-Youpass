@@ -6,6 +6,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
@@ -13,6 +14,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.util.List;
 
 @Component
 public class JwtAuthFilter extends OncePerRequestFilter {
@@ -41,8 +43,17 @@ public class JwtAuthFilter extends OncePerRequestFilter {
     //4. Token hợp lệ và request naỳ chưa đưỡc xác thực
     if (jwtService.isTokenValid(token) && SecurityContextHolder.getContext().getAuthentication() == null) {
 
+        // lấy thông tin User trực tiếp từ token
         String email = jwtService.extractEmail(token);
-        UserDetails userDetails = customUserDetailService.loadUserByUsername(email);
+        Long userId = jwtService.extractUserId(token);
+        String role = jwtService.extractRole(token);
+
+        CustomUserDetails userDetails = CustomUserDetails.builder()
+                .id(userId)
+                .email(email)
+                .password(null) // không cần password khi verìy token
+                .authorities(List.of(new SimpleGrantedAuthority("ROLE_" + role)))
+                .build();
 
         UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
                 userDetails, null, userDetails.getAuthorities());

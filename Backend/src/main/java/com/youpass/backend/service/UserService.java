@@ -21,14 +21,5 @@ public class UserService {
         return userRepository.findAll();
     }
 
-    public User register(User user) {
-        user.setPassword(encoder.encode(user.getPassword()));
-        return userRepository.save(user);
-    }
-
-    public String login(LoginRequest user) {
-        return "Success";
-    }
-
 }
 

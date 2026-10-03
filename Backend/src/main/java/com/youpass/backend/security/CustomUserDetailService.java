@@ -23,11 +23,12 @@ public class CustomUserDetailService implements UserDetailsService {
         User user = userRepository.findByEmail(email).orElseThrow(() -> new UsernameNotFoundException("Can not find user with email: " + email));
 
 
-        return new org.springframework.security.core.userdetails.User(   // do dự án có Entity User và Spring boot cũng có entity User do vậy dùng cách khai báo này
-                user.getEmail(),
-                user.getPassword(),
-                List.of(new SimpleGrantedAuthority("ROLE_" + user.getRole()))
-        );
+        return CustomUserDetails.builder()
+                .id(user.getId())
+                .email(user.getEmail())
+                .password(user.getPassword())
+                .authorities(List.of(new SimpleGrantedAuthority("ROLE_" + user.getRole())))
+                .build();
     }
 
 }
