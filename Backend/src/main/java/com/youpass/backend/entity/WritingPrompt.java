@@ -33,7 +33,7 @@ public class WritingPrompt {
     private String title;
 
     @Column( name = "content", columnDefinition = "TEXT")
-    private String content;
+    private String content;  // đề bài
 
     @Enumerated(EnumType.STRING)
     @Column( name = "type", nullable = false)
