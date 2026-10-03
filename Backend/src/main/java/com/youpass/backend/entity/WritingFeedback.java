@@ -20,21 +20,21 @@ public class WritingFeedback {
     private Submission submission;
 
     @Column( name = "task_response_score")
-    private Float taskResponseScore;
+    private Double taskResponseScore;
 
     @Column( name= "coherence_score")
-    private Float coherenceScore;
+    private Double coherenceScore;
 
     @Column( name = "lexical_score")
-    private Float lexicalScore;
+    private Double lexicalScore;
 
     @Column( name = "grammar_score")
-    private Float grammarScore;
+    private Double grammarScore;
 
     @Column( name = "errors_json", columnDefinition = "TEXT")
     private String errorsJson;
 
     @Column( name = "overall_band")
-    private Float overallBand;
+    private Double overallBand;
 
 }

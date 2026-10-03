@@ -33,6 +33,7 @@ public class Submission {
     @Column(name = "score")
     private Integer score;
 
+
     @Column(name = "duration")
     private Integer duration;
 
