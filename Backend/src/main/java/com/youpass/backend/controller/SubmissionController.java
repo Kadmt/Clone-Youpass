@@ -2,9 +2,11 @@ package com.youpass.backend.controller;
 
 
 import com.youpass.backend.dto.response.SubmissionHistoryDto;
+import com.youpass.backend.security.CustomUserDetails;
 import com.youpass.backend.service.SubmissionService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -20,7 +22,8 @@ public class SubmissionController {
     private SubmissionService submissionService;
 
     @GetMapping()
-    public ResponseEntity<List<SubmissionHistoryDto>> getSubmissions(@RequestParam Long userId, @RequestParam(required = false) String skillType)  {
+    public ResponseEntity<List<SubmissionHistoryDto>> getSubmissions(@AuthenticationPrincipal CustomUserDetails userDetails, @RequestParam(required = false) String skillType)  {
+        Long userId = userDetails.getId();
         List<SubmissionHistoryDto> result = submissionService.getAllSubmissions(userId, skillType);
         return ResponseEntity.ok(result);
 

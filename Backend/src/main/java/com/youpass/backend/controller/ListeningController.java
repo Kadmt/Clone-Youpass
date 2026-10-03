@@ -3,12 +3,16 @@ package com.youpass.backend.controller;
 
 import com.youpass.backend.dto.request.SubmitAnswersRequest;
 import com.youpass.backend.dto.response.*;
+import com.youpass.backend.security.CustomUserDetails;
 import com.youpass.backend.service.ListeningService;
 import com.youpass.backend.service.TestGroupService;
+import org.apache.tomcat.util.net.openssl.ciphers.Authentication;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
+import java.security.Principal;
 import java.util.List;
 
 @RestController
@@ -34,10 +38,11 @@ public class ListeningController {
     @PostMapping("/auth/tracks/{id}/submit")
     public ResponseEntity<SubmissionListeningResultDto> submit(
             @PathVariable Long id,
-            @RequestParam Long userId,  // tạm thời nhận userId để test Postman
+            @AuthenticationPrincipal CustomUserDetails userDetails,  // lấy trực tiếp từ token
             @RequestBody SubmitAnswersRequest request
             )
     {
+        Long userId = userDetails.getId();
         return ResponseEntity.ok(listeningService.submitAnswers(userId, id, request));
     }
 
