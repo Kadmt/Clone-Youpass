@@ -1,25 +1,27 @@
 package com.youpass.backend.service;
 
-import com.youpass.backend.dto.request.LoginRequest;
-import com.youpass.backend.entity.User;
+import com.youpass.backend.dto.response.UserResponseDto;
 import com.youpass.backend.repository.UserRepository;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 
 @Service
+@RequiredArgsConstructor
 public class UserService {
 
-    @Autowired
-    private UserRepository userRepository;
+    private final UserRepository userRepository;
 
-    private BCryptPasswordEncoder encoder = new BCryptPasswordEncoder(12);
-
-    public List<User> getAllUser() {  // sửa lại dùng DTO
-        return userRepository.findAll();
+    public List<UserResponseDto> getAllUser() {
+        return userRepository.findAll().stream()
+                .map(user -> UserResponseDto.builder()
+                        .id(user.getId())
+                        .email(user.getEmail())
+                        .username(user.getUsername())
+                        .role(user.getRole())
+                        .createdAt(user.getCreatedAt())
+                        .build())
+                .toList();
     }
-
 }
-
