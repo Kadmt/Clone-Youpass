@@ -1,27 +1,28 @@
 package com.youpass.backend.controller;
 
-
-import com.youpass.backend.dto.response.SubmissionWritingListDto;
-import com.youpass.backend.dto.response.WritingDetailDto;
-import com.youpass.backend.dto.response.WritingListDto;
+import com.youpass.backend.dto.request.SubmitWritingRequest;
+import com.youpass.backend.dto.response.writing.SubmissionWritingListDto;
+import com.youpass.backend.dto.response.writing.WritingDetailDto;
+import com.youpass.backend.dto.response.writing.WritingFeedbackDetailDto;
+import com.youpass.backend.dto.response.writing.WritingListDto;
+import com.youpass.backend.dto.response.writing.WritingSubmissionStatusDto;
 import com.youpass.backend.security.CustomUserDetails;
 import com.youpass.backend.service.WritingService;
-import org.springframework.beans.factory.annotation.Autowired;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
 @RestController
 @RequestMapping("/api/writing")
+@RequiredArgsConstructor
 public class WritingController {
 
-    @Autowired
-    private WritingService writingService;
+    private final WritingService writingService;
 
     @GetMapping("/public/prompts")
     public ResponseEntity<List<WritingListDto>> getAllWritingPrompts() {
@@ -31,6 +32,22 @@ public class WritingController {
     @GetMapping("/auth/prompts/{id}")
     public ResponseEntity<WritingDetailDto> getOneWritingPrompt(@PathVariable Long id) {
         return ResponseEntity.ok(writingService.getOneWritingPrompt(id));
+    }
+
+    @PostMapping("/auth/prompts/{id}/submit")
+    public ResponseEntity<WritingSubmissionStatusDto> submitEssay(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable Long id,
+            @Valid @RequestBody SubmitWritingRequest request) {
+        WritingSubmissionStatusDto response = writingService.submitWritingEssay(userDetails.getId(), id, request);
+        return ResponseEntity.status(HttpStatus.ACCEPTED).body(response);
+    }
+
+    @GetMapping("/auth/submissions/{id}")
+    public ResponseEntity<WritingFeedbackDetailDto> getSubmissionDetail(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable Long id) {
+        return ResponseEntity.ok(writingService.getWritingSubmissionDetail(userDetails.getId(), id));
     }
 
     @GetMapping("/auth/submissions")

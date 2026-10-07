@@ -1,30 +1,41 @@
 package com.youpass.backend.service;
 
-import com.youpass.backend.dto.response.SubmissionWritingListDto;
-import com.youpass.backend.dto.response.WritingDetailDto;
-import com.youpass.backend.dto.response.WritingListDto;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.youpass.backend.dto.request.SubmitWritingRequest;
+import com.youpass.backend.dto.response.writing.SubmissionWritingListDto;
+import com.youpass.backend.dto.response.writing.WritingDetailDto;
+import com.youpass.backend.dto.response.writing.WritingFeedbackDetailDto;
+import com.youpass.backend.dto.response.writing.WritingFeedbackJsonPayload;
+import com.youpass.backend.dto.response.writing.WritingListDto;
+import com.youpass.backend.dto.response.writing.WritingSubmissionStatusDto;
 import com.youpass.backend.entity.Submission;
+import com.youpass.backend.entity.User;
 import com.youpass.backend.entity.WritingFeedback;
 import com.youpass.backend.entity.WritingPrompt;
+import com.youpass.backend.enums.SubmissionStatus;
 import com.youpass.backend.enums.WritingTaskNumber;
 import com.youpass.backend.exception.business.ResourceNotFoundException;
 import com.youpass.backend.repository.SubmissionRepository;
+import com.youpass.backend.repository.UserRepository;
 import com.youpass.backend.repository.writing.WritingFeedBackRepository;
 import com.youpass.backend.repository.writing.WritingPromptRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.*;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class WritingService {
 
     private final WritingPromptRepository writingPromptRepository;
-
     private final WritingFeedBackRepository writingFeedBackRepository;
-
     private final SubmissionRepository submissionRepository;
+    private final UserRepository userRepository;
+    private final WritingAsyncGradingService writingAsyncGradingService;
+    private final ObjectMapper objectMapper;
 
     // lấy toàn bộ các bài writing
     public List<WritingListDto> getAllWritingPrompt() {
@@ -37,13 +48,12 @@ public class WritingService {
                 .taskNumber(prompt.getTaskNumber())
                 .imageUrl(prompt.getTaskNumber() == WritingTaskNumber.TASK1 ? prompt.getImageUrl() : null)
                 .build()).toList();
-
     }
 
-    // làm 1 bài writing
+    // làm 1 bài writing (lấy chi tiết đề bài)
     public WritingDetailDto getOneWritingPrompt(Long id) {
         WritingPrompt writingPrompt = writingPromptRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Can not find prompt wiht Id: "+ id));
+                .orElseThrow(() -> new ResourceNotFoundException("Can not find prompt with Id: " + id));
 
         return WritingDetailDto.builder()
                 .id(writingPrompt.getId())
@@ -53,9 +63,91 @@ public class WritingService {
                 .build();
     }
 
+    // Nộp bài viết và kích hoạt chấm bất đồng bộ
+    public WritingSubmissionStatusDto submitWritingEssay(Long userId, Long promptId, SubmitWritingRequest request) {
+        WritingPrompt prompt = writingPromptRepository.findById(promptId)
+                .orElseThrow(() -> new ResourceNotFoundException("Can not find prompt with Id: " + promptId));
+
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("Can not find user with Id: " + userId));
+
+        Submission submission = new Submission();
+        submission.setUser(user);
+        submission.setSkillType("writing");
+        submission.setReferenceId(prompt.getId());
+        submission.setAnswerData(request.getAnswer());
+        submission.setDuration(request.getDuration());
+        submission.setStatus(SubmissionStatus.PROCESSING);
+        submission.setScore(0);
+
+        Submission savedSubmission = submissionRepository.save(submission);
+
+        // Kích hoạt tiến trình chấm bài AI ở background thread
+        writingAsyncGradingService.gradeSubmissionAsync(savedSubmission.getId());
+
+        return WritingSubmissionStatusDto.builder()
+                .submissionId(savedSubmission.getId())
+                .status(savedSubmission.getStatus())
+                .message("Bài viết đã được gửi thành công và đang được AI chấm điểm.")
+                .createdAt(savedSubmission.getCreatedAt())
+                .build();
+    }
+
+    // Xem chi tiết bài nộp và kết quả chấm điểm (dùng cho polling & view review)
+    public WritingFeedbackDetailDto getWritingSubmissionDetail(Long userId, Long submissionId) {
+        Submission submission = submissionRepository.findById(submissionId)
+                .orElseThrow(() -> new ResourceNotFoundException("Can not find submission with Id: " + submissionId));
+
+        if (!submission.getUser().getId().equals(userId)) {
+            throw new ResourceNotFoundException("Can not find submission with Id: " + submissionId);
+        }
+
+        WritingPrompt prompt = writingPromptRepository.findById(submission.getReferenceId()).orElse(null);
+
+        WritingFeedbackDetailDto.WritingFeedbackDetailDtoBuilder builder = WritingFeedbackDetailDto.builder()
+                .submissionId(submission.getId())
+                .status(submission.getStatus())
+                .promptTitle(prompt != null ? prompt.getTitle() : null)
+                .promptContent(prompt != null ? prompt.getContent() : null)
+                .taskNumber(prompt != null ? prompt.getTaskNumber() : null)
+                .taskType(prompt != null ? prompt.getType() : null)
+                .imageUrl(prompt != null ? prompt.getImageUrl() : null)
+                .essay(submission.getAnswerData())
+                .duration(submission.getDuration())
+                .createdAt(submission.getCreatedAt());
+
+        if (submission.getStatus() == SubmissionStatus.COMPLETED) {
+            WritingFeedback feedback = writingFeedBackRepository.findBySubmissionId(submissionId).orElse(null);
+            if (feedback != null) {
+                builder.taskResponseScore(feedback.getTaskResponseScore())
+                        .coherenceScore(feedback.getCoherenceScore())
+                        .lexicalScore(feedback.getLexicalScore())
+                        .grammarScore(feedback.getGrammarScore())
+                        .overallBand(feedback.getOverallBand());
+
+                if (feedback.getErrorsJson() != null && !feedback.getErrorsJson().isBlank()) {
+                    try {
+                        WritingFeedbackJsonPayload payload = objectMapper.readValue(feedback.getErrorsJson(), WritingFeedbackJsonPayload.class);
+                        builder.taskResponseFeedback(payload.getTaskResponseFeedback())
+                                .coherenceFeedback(payload.getCoherenceFeedback())
+                                .lexicalFeedback(payload.getLexicalFeedback())
+                                .grammarFeedback(payload.getGrammarFeedback())
+                                .inlineErrors(payload.getInlineErrors())
+                                .improvedSample(payload.getImprovedSample())
+                                .wordCount(payload.getWordCount());
+                    } catch (Exception e) {
+                        log.error("Lỗi parse errorsJson cho submission ID {}: {}", submissionId, e.getMessage());
+                    }
+                }
+            }
+        }
+
+        return builder.build();
+    }
+
     // lấy lịch sử của tất cả các bài writing
     public List<SubmissionWritingListDto> getAllWritingSubmission(Long userId) {
-        List<Submission> allWritingSubmission = submissionRepository.findByUserIdAndSkillType(userId,"writing");
+        List<Submission> allWritingSubmission = submissionRepository.findByUserIdAndSkillType(userId, "writing");
         if (allWritingSubmission.isEmpty()) {
             return Collections.emptyList();
         }
@@ -69,16 +161,16 @@ public class WritingService {
                 .map(Submission::getId)
                 .toList();
 
-        List<WritingPrompt> WritingList = writingPromptRepository.findAllById(referenceIds);
+        List<WritingPrompt> writingList = writingPromptRepository.findAllById(referenceIds);
 
         Map<Long, WritingPrompt> promptWithId = new HashMap<>();
-        for (WritingPrompt wp : WritingList) {
+        for (WritingPrompt wp : writingList) {
             promptWithId.put(wp.getId(), wp);
         }
 
-        List<WritingFeedback> FeedbackList = writingFeedBackRepository.findAllBySubmissionIdIn(submissionIds);
+        List<WritingFeedback> feedbackList = writingFeedBackRepository.findAllBySubmissionIdIn(submissionIds);
         Map<Long, WritingFeedback> feedbackWithSubId = new HashMap<>();
-        for (WritingFeedback fb : FeedbackList) {
+        for (WritingFeedback fb : feedbackList) {
             feedbackWithSubId.put(fb.getSubmission().getId(), fb);
         }
 
@@ -90,12 +182,11 @@ public class WritingService {
                     .taskNumber(wp != null ? wp.getTaskNumber() : null)
                     .taskType(wp != null ? wp.getType() : null)
                     .score(fb != null ? fb.getOverallBand() : null)
+                    .status(s.getStatus())
                     .title(wp != null ? wp.getTitle() : null)
                     .duration(s.getDuration())
                     .createdAt(s.getCreatedAt())
                     .build();
         }).toList();
-
-
     }
 }
