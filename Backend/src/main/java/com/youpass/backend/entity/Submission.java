@@ -1,5 +1,6 @@
 package com.youpass.backend.entity;
 
+import com.youpass.backend.enums.SubmissionStatus;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -16,6 +17,10 @@ public class Submission {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @Enumerated(EnumType.STRING)
+    @Column( name = "status")
+    private SubmissionStatus status = SubmissionStatus.COMPLETED;
 
     @ManyToOne
     @JoinColumn(name = "user_id", nullable = false)

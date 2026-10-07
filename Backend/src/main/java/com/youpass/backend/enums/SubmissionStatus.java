@@ -1,4 +1,8 @@
 package com.youpass.backend.enums;
 
-public class SubmissióonStatus {
+public enum SubmissionStatus {
+    PENDING,
+    PROCESSING,
+    COMPLETED,
+    FAILED
 }
