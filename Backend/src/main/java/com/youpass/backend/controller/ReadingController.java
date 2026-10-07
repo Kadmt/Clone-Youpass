@@ -2,6 +2,7 @@ package com.youpass.backend.controller;
 
 import com.youpass.backend.dto.request.SubmitAnswersRequest;
 import com.youpass.backend.dto.response.*;
+import com.youpass.backend.dto.response.reading.*;
 import com.youpass.backend.service.ReadingService;
 import com.youpass.backend.service.TestGroupService;
 import org.springframework.beans.factory.annotation.Autowired;

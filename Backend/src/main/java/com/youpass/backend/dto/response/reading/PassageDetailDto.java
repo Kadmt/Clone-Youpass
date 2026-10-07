@@ -1,6 +1,7 @@
-package com.youpass.backend.dto.response;
+package com.youpass.backend.dto.response.reading;
 
 
+import com.youpass.backend.dto.response.QuestionDto;
 import lombok.Builder;
 import lombok.Getter;
 import java.util.List;

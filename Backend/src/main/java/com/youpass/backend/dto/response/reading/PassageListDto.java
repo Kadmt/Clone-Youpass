@@ -1,10 +1,8 @@
-package com.youpass.backend.dto.response;
+package com.youpass.backend.dto.response.reading;
 
 
-import com.youpass.backend.entity.TestGroup;
 import lombok.Builder;
 import lombok.Getter;
-import lombok.Setter;
 
 @Getter
 @Builder // auto generate constructor

@@ -3,7 +3,6 @@
 Tài liệu đặc tả toàn bộ danh sách RESTful API Endpoints cho hệ thống ôn luyện thi (Reading, Listening, Writing, Vocabulary, Streak, Dashboard, v.v.).
 
 ---
-
 ## 1. Authentication (Xác thực)
 > **Yêu cầu:** Public hoặc Refresh Token
 

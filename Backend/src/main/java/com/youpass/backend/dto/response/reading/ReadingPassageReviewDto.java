@@ -1,5 +1,6 @@
-package com.youpass.backend.dto.response;
+package com.youpass.backend.dto.response.reading;
 
+import com.youpass.backend.dto.response.QuestionReviewDetailDto;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -8,12 +9,11 @@ import java.util.List;
 
 @Getter
 @Builder
-public class ListeningTrackReviewDto {
+public class ReadingPassageReviewDto {
     private Long submissionId;
-    private Long trackId;
+    private Long passageId;
     private String title;
-    private String audioUrl;
-    private String transcript;
+    private String content;
     private Integer score;
     private Integer totalQuestions;
     private Integer duration;

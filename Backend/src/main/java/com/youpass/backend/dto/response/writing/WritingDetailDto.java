@@ -1,7 +1,5 @@
-package com.youpass.backend.dto.response;
+package com.youpass.backend.dto.response.writing;
 
-import com.youpass.backend.enums.WritingTaskNumber;
-import com.youpass.backend.enums.WritingTaskType;
 import lombok.Builder;
 import lombok.Getter;
 

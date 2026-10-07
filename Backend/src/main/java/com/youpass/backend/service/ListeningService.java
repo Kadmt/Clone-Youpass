@@ -2,6 +2,7 @@ package com.youpass.backend.service;
 
 import com.youpass.backend.dto.request.SubmitAnswersRequest;
 import com.youpass.backend.dto.response.*;
+import com.youpass.backend.dto.response.listening.*;
 import com.youpass.backend.entity.*;
 import com.youpass.backend.exception.business.ResourceNotFoundException;
 import com.youpass.backend.repository.SubmissionRepository;
@@ -10,7 +11,6 @@ import com.youpass.backend.repository.UserRepository;
 import com.youpass.backend.repository.listening.ListeningTrackRepository;
 import com.youpass.backend.common.utils.ScoringService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.ObjectMapper;
