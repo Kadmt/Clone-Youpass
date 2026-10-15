@@ -22,6 +22,9 @@ public class User {
     @Column(unique = true, nullable = false)
     private String email;
 
+    @Column(name = "profile_image_url")
+    private String profileImage;
+
     @Column(name = "user_name", nullable = false)
     private String username;
 
