@@ -31,5 +31,13 @@ public class ReadingQuestion implements GradableQuestion{
     @Column( name = "options_json", columnDefinition = "TEXT")
     private String optionsJson;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "question_group_id")
+    private ReadingQuestionGroup questionGroup;
 
+    @Column(name = "order_index")
+    private Integer orderIndex;
+
+    @OneToMany(mappedBy = "question", cascade = CascadeType.ALL, orphanRemoval = true)
+    private java.util.List<ReadingAnswer> answers = new java.util.ArrayList<>();
 }

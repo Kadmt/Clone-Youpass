@@ -26,6 +26,10 @@ public class ReadingPassage {
     @OrderBy("id ASC")
     private List<ReadingQuestion> questions;
 
+    @OneToMany(mappedBy = "passage", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("orderIndex ASC, id ASC")
+    private List<ReadingQuestionGroup> questionGroups = new java.util.ArrayList<>();
+
 
     @Column(name = "order_index")
     private Integer orderIndex;
