@@ -5,8 +5,8 @@ import com.youpass.backend.dto.reading.upload.*;
 import com.youpass.backend.enums.ReadingQuestionType;
 import com.youpass.backend.service.ai.provider.LlmProvider;
 import lombok.Data;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
 import java.util.*;
@@ -14,12 +14,19 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 @Service
-@RequiredArgsConstructor
 @Slf4j
+// Đang xử lí thủ công thay vì dùng Spring AI
 public class ReadingAiParserService {
 
     private final LlmProvider llmProvider;
     private final ObjectMapper objectMapper;
+
+    public ReadingAiParserService(@Qualifier("GeminiProvider") LlmProvider llmProvider) {
+        this.llmProvider = llmProvider;
+        this.objectMapper = new ObjectMapper();
+    }
+
+
 
     public interface ProgressCallback {
         void onProgress(int progress, String stepDescription);
@@ -27,7 +34,7 @@ public class ReadingAiParserService {
 
     /**
      * Phân tích văn bản đề thi thô thành đối tượng ReadingUploadPreviewDto
-     * bằng mô hình AI (Claude hoặc Gemini) qua cơ chế Tool Calling phân tầng
+     * bằng mô hình AI Google Gemini qua cơ chế Structured Output phân tầng
      */
     public ReadingUploadPreviewDto parseDocument(
             String rawText,
@@ -42,7 +49,6 @@ public class ReadingAiParserService {
 
         // 1. Tách Answer Key ở cuối bài (nếu có)
         ExtractedDocumentStructure docStructure = splitDocumentStructure(rawText);
-
         String effectiveTitle = (testTitle != null && !testTitle.isBlank()) 
                 ? testTitle 
                 : docStructure.detectedTitle;
