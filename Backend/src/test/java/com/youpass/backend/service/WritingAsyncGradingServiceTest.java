@@ -1,7 +1,7 @@
 package com.youpass.backend.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.youpass.backend.dto.response.writing.ClaudeEvaluationResult;
+import com.youpass.backend.dto.response.writing.WritingEvaluationResult;
 import com.youpass.backend.dto.response.writing.InlineErrorDto;
 import com.youpass.backend.entity.Submission;
 import com.youpass.backend.entity.WritingFeedback;
@@ -20,6 +20,7 @@ import org.mockito.Mock;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.io.IOException;
 import java.util.List;
 import java.util.Optional;
 
@@ -40,7 +41,7 @@ class WritingAsyncGradingServiceTest {
     private WritingFeedBackRepository writingFeedBackRepository;
 
     @Mock
-    private ClaudeAiService claudeAiService;
+    private GoogleAiService googleAiService;
 
     @Spy
     private ObjectMapper objectMapper = new ObjectMapper();
@@ -66,12 +67,12 @@ class WritingAsyncGradingServiceTest {
     }
 
     @Test
-    void gradeSubmissionAsync_Success() {
+    void gradeSubmissionAsync_Success() throws IOException {
         when(submissionRepository.findById(1L)).thenReturn(Optional.of(submission));
         when(writingPromptRepository.findById(10L)).thenReturn(Optional.of(prompt));
         when(writingFeedBackRepository.findBySubmissionId(1L)).thenReturn(Optional.empty());
 
-        ClaudeEvaluationResult result = ClaudeEvaluationResult.builder()
+        WritingEvaluationResult result = WritingEvaluationResult.builder()
                 .taskResponseScore(7.0)
                 .coherenceScore(6.5)
                 .lexicalScore(6.5)
@@ -85,7 +86,7 @@ class WritingAsyncGradingServiceTest {
                 .improvedSample("Band 8.0 sample essay...")
                 .build();
 
-        when(claudeAiService.evaluateWriting(prompt, submission.getAnswerData())).thenReturn(result);
+        when(googleAiService.evaluateWriting(prompt, submission.getAnswerData())).thenReturn(result);
 
         writingAsyncGradingService.gradeSubmissionAsync(1L);
 
@@ -106,10 +107,10 @@ class WritingAsyncGradingServiceTest {
     }
 
     @Test
-    void gradeSubmissionAsync_HandlesException_SetsStatusFailed() {
+    void gradeSubmissionAsync_HandlesException_SetsStatusFailed() throws IOException {
         when(submissionRepository.findById(1L)).thenReturn(Optional.of(submission));
         when(writingPromptRepository.findById(10L)).thenReturn(Optional.of(prompt));
-        when(claudeAiService.evaluateWriting(any(), any())).thenThrow(new RuntimeException("API Connection timeout"));
+        when(googleAiService.evaluateWriting(any(), any())).thenThrow(new RuntimeException("API Connection timeout"));
 
         writingAsyncGradingService.gradeSubmissionAsync(1L);
 

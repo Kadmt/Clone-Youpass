@@ -1,7 +1,7 @@
 package com.youpass.backend.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.youpass.backend.dto.response.writing.ClaudeEvaluationResult;
+import com.youpass.backend.dto.response.writing.WritingEvaluationResult;
 import com.youpass.backend.dto.response.writing.WritingFeedbackJsonPayload;
 import com.youpass.backend.entity.Submission;
 import com.youpass.backend.entity.WritingFeedback;
@@ -25,7 +25,7 @@ public class WritingAsyncGradingService {
     private final SubmissionRepository submissionRepository;
     private final WritingPromptRepository writingPromptRepository;
     private final WritingFeedBackRepository writingFeedBackRepository;
-    private final ClaudeAiService claudeAiService;
+    private final GoogleAiService googleAiService;
     private final ObjectMapper objectMapper;
 
     @Async("aiGradingExecutor")
@@ -47,8 +47,8 @@ public class WritingAsyncGradingService {
                 return;
             }
 
-            // Gọi Claude 3.5 Sonnet & Claude Vision để chấm bài
-            ClaudeEvaluationResult evaluation = claudeAiService.evaluateWriting(prompt, submission.getAnswerData());
+            // Gọi gemini chấm bài
+            WritingEvaluationResult evaluation = googleAiService.evaluateWriting(prompt, submission.getAnswerData());
 
             // Đếm số từ bài viết
             int wordCount = countWords(submission.getAnswerData());

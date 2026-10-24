@@ -13,7 +13,7 @@ import java.util.List;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class ClaudeEvaluationResult {
+public class WritingEvaluationResult {
     private Double taskResponseScore;
     private Double coherenceScore;
     private Double lexicalScore;
