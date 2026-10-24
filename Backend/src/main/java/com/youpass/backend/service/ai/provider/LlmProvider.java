@@ -4,7 +4,7 @@ import java.util.Map;
 
 public interface LlmProvider {
     /**
-     * Tên nhận diện của AI Provider (ví dụ: "claude", "gemini", "openai")
+     * Tên nhận diện của AI Provider (ví dụ: "gemini")
      */
     String getProviderName();
 
