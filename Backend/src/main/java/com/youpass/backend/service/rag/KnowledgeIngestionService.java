@@ -55,7 +55,6 @@ public class KnowledgeIngestionService {
                 "category", "vocab",
                 "topic", topicName
         );
-
         Document rawDoc = new Document(vocabContent, metadata);
         List<Document> chunkedDocs = textSplitter.apply(List.of(rawDoc));
 
