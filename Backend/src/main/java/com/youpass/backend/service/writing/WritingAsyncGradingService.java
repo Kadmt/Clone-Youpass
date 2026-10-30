@@ -1,4 +1,4 @@
-package com.youpass.backend.service;
+package com.youpass.backend.service.writing;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.youpass.backend.dto.response.writing.WritingEvaluationResult;
@@ -25,7 +25,7 @@ public class WritingAsyncGradingService {
     private final SubmissionRepository submissionRepository;
     private final WritingPromptRepository writingPromptRepository;
     private final WritingFeedBackRepository writingFeedBackRepository;
-    private final WritingAiService googleAiService;
+    private final WritingAiService writingAiService;
     private final ObjectMapper objectMapper;
 
     @Async("aiGradingExecutor")
@@ -48,7 +48,7 @@ public class WritingAsyncGradingService {
             }
 
             // Gọi gemini chấm bài
-            WritingEvaluationResult evaluation = googleAiService.evaluateWriting(prompt, submission.getAnswerData());
+            WritingEvaluationResult evaluation = writingAiService.evaluateWriting(prompt, submission.getAnswerData());
             double overallBanScore = calculateOverallBand(submissionId, evaluation.getTaskResponseScore(), evaluation.getCoherenceScore(), evaluation.getLexicalScore(), evaluation.getGrammarScore());
 
             // Tự tính điểm không để AI tính

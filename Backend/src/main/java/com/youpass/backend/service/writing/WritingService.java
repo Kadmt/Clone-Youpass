@@ -1,4 +1,4 @@
-package com.youpass.backend.service;
+package com.youpass.backend.service.writing;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.youpass.backend.dto.request.SubmitWritingRequest;

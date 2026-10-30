@@ -7,7 +7,7 @@ import com.youpass.backend.dto.response.writing.WritingFeedbackDetailDto;
 import com.youpass.backend.dto.response.writing.WritingListDto;
 import com.youpass.backend.dto.response.writing.WritingSubmissionStatusDto;
 import com.youpass.backend.security.CustomUserDetails;
-import com.youpass.backend.service.WritingService;
+import com.youpass.backend.service.writing.WritingService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;

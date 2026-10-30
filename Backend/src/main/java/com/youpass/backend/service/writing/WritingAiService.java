@@ -1,4 +1,4 @@
-package com.youpass.backend.service;
+package com.youpass.backend.service.writing;
 
 import com.youpass.backend.dto.request.SearchVectorDbRequest;
 import com.youpass.backend.dto.response.writing.WritingEvaluationResult;
@@ -9,8 +9,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.content.Media;
 import org.springframework.ai.document.Document;
-import org.springframework.ai.vectorstore.SearchRequest;
-import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.core.io.*;
 import org.springframework.http.MediaType;
@@ -195,7 +193,7 @@ public class WritingAiService {
             }
 
             if (!resource.exists()) {
-                log.warn("Không tìm thấy file ảnh task 1 tái: {} . Vẫn tiếp tục chấm mà không kèm ảnh.", imgUrl);
+                log.warn("Không tìm thấy file ảnh task 1 tại: {} . Vẫn tiếp tục chấm mà không kèm ảnh.", imgUrl);
                 return null;
             }
             // 3. Auto xác định MIME Type (jpg, png, ...)
@@ -205,7 +203,7 @@ public class WritingAiService {
 
         } catch (Exception e) {
             //4. bắt lỗi tải ảnh, không để sập quá trình chấm
-            log.warn("Lỗi khi tải ảnh biểu đồ từ '{} : {}. Tiếp tục chấm bài không kèm ảnh.", imgUrl, e.getMessage());
+            log.warn("Lỗi khi tải ảnh biểu đồ từ '{}' : {}. Tiếp tục chấm bài không kèm ảnh.", imgUrl, e.getMessage());
             return null;
         }
 
