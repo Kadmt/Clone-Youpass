@@ -22,10 +22,13 @@ public class RagRetrieveService {
 
 
         String filter;
-        if (request.getCategory() != null & !request.getSkill().isBlank()) {
-                filter = String.format("skill == '%s && category == '%s", request.getSkill().toUpperCase(), request.getCategory().toLowerCase());
+        if (request.getSkill() != null && !request.getSkill().isBlank()) {
+            filter = String.format("skill == '%s' && category == '%s'",
+                    request.getSkill().toUpperCase(),
+                    request.getCategory().toLowerCase());
         } else {
-                filter = String.format("category == '%s", request.getCategory().toLowerCase());
+            filter = String.format("category == '%s'",
+                    request.getCategory().toLowerCase());
         }
         return vectorStore.similaritySearch(
                 SearchRequest.builder()
