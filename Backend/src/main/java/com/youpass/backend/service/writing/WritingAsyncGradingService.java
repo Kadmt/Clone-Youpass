@@ -25,7 +25,7 @@ public class WritingAsyncGradingService {
     private final SubmissionRepository submissionRepository;
     private final WritingPromptRepository writingPromptRepository;
     private final WritingFeedBackRepository writingFeedBackRepository;
-    private final GoogleAiService googleAiService;
+    private final WritingAiService googleAiService;
     private final ObjectMapper objectMapper;
 
     @Async("aiGradingExecutor")
@@ -49,6 +49,10 @@ public class WritingAsyncGradingService {
 
             // Gọi gemini chấm bài
             WritingEvaluationResult evaluation = googleAiService.evaluateWriting(prompt, submission.getAnswerData());
+            double overallBanScore = calculateOverallBand(submissionId, evaluation.getTaskResponseScore(), evaluation.getCoherenceScore(), evaluation.getLexicalScore(), evaluation.getGrammarScore());
+
+            // Tự tính điểm không để AI tính
+            evaluation.setOverallBand(overallBanScore);
 
             // Đếm số từ bài viết
             int wordCount = countWords(submission.getAnswerData());
@@ -82,7 +86,7 @@ public class WritingAsyncGradingService {
 
             // Cập nhật trạng thái và điểm tổng cho Submission
             if (evaluation.getOverallBand() != null) {
-                submission.setScore((int) Math.round(evaluation.getOverallBand() * 10)); // Ví dụ: 6.5 -> 65
+                submission.setScore((int) Math.round(evaluation.getOverallBand() * 10));
             }
             submission.setStatus(SubmissionStatus.COMPLETED);
             submissionRepository.save(submission);
@@ -97,6 +101,23 @@ public class WritingAsyncGradingService {
                 log.error("Không thể cập nhật trạng thái FAILED cho submission ID {}: {}", submissionId, dbEx.getMessage());
             }
         }
+    }
+
+    private Double calculateOverallBand(
+            Long submissionId,
+            Double taskScore,
+            Double coherenceScore,
+            Double lexicalScore,
+            Double grammarScore
+    ) {
+        if (taskScore == null || coherenceScore == null || lexicalScore == null || grammarScore == null) {
+            log.error("Kết quả chấm bài từ AI thiếu tiêu chí cho (submissionId: {}): TR={}, CC={}, LR={}, GRA={}", submissionId, taskScore, coherenceScore, lexicalScore, grammarScore);
+            // Ném exception để kích hoat retry hoặc đánh dấu FAILED cho submission
+            throw new IllegalStateException("Kết quả chấm bài không hợp lệ: thiếu điểm thành phần từ AI");
+        }
+        double average = (taskScore + coherenceScore + lexicalScore + grammarScore) / 4.0;
+
+        return Math.round(average * 2.0) / 2.0;
     }
 
     private int countWords(String text) {
