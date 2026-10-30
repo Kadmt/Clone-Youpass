@@ -1,5 +1,6 @@
 package com.youpass.backend.dto.response.writing;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -18,6 +19,7 @@ public class WritingEvaluationResult {
     private Double coherenceScore;
     private Double lexicalScore;
     private Double grammarScore;
+    @JsonIgnore
     private Double overallBand;
     private String taskResponseFeedback;
     private String coherenceFeedback;
