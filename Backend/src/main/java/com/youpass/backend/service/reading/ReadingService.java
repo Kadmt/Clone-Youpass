@@ -1,4 +1,4 @@
-package com.youpass.backend.service;
+package com.youpass.backend.service.reading;
 
 import com.youpass.backend.common.utils.ScoringService;
 import com.youpass.backend.dto.response.reading.*;
