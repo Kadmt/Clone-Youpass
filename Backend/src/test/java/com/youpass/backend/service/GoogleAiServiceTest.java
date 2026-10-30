@@ -1,10 +1,11 @@
 package com.youpass.backend.service;
 
+import com.youpass.backend.service.rag.RagRetrieveService;
+import com.youpass.backend.service.writing.WritingAiService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.document.Document;
-import org.springframework.ai.vectorstore.VectorStore;
 
 import java.util.Collections;
 import java.util.List;
@@ -15,13 +16,13 @@ import static org.mockito.Mockito.mock;
 
 class GoogleAiServiceTest {
 
-    private GoogleAiService googleAiService;
+    private WritingAiService googleAiService;
 
     @BeforeEach
     void setUp() {
         ChatClient chatClient = mock(ChatClient.class);
-        VectorStore vectorStore = mock(VectorStore.class);
-        googleAiService = new GoogleAiService(chatClient, vectorStore);
+        RagRetrieveService retrieveService= mock(RagRetrieveService.class);
+        googleAiService = new WritingAiService(chatClient, retrieveService);
     }
 
     @Test

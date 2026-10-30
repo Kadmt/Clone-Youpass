@@ -11,6 +11,8 @@ import com.youpass.backend.enums.WritingTaskNumber;
 import com.youpass.backend.repository.SubmissionRepository;
 import com.youpass.backend.repository.writing.WritingFeedBackRepository;
 import com.youpass.backend.repository.writing.WritingPromptRepository;
+import com.youpass.backend.service.writing.WritingAiService;
+import com.youpass.backend.service.writing.WritingAsyncGradingService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -41,7 +43,7 @@ class WritingAsyncGradingServiceTest {
     private WritingFeedBackRepository writingFeedBackRepository;
 
     @Mock
-    private GoogleAiService googleAiService;
+    private WritingAiService googleAiService;
 
     @Spy
     private ObjectMapper objectMapper = new ObjectMapper();
