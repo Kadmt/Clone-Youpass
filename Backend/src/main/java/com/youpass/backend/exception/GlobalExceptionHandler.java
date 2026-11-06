@@ -3,6 +3,7 @@ package com.youpass.backend.exception;
 import com.youpass.backend.exception.business.ResourceNotFoundException;
 import com.youpass.backend.exception.system.EmailAlreadyExistException;
 import com.youpass.backend.exception.system.InvalidCredentialException;
+import com.youpass.backend.exception.system.TaskRejectException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
@@ -74,5 +75,15 @@ public class GlobalExceptionHandler {
         body.put("error", "Internal Server Error");
         body.put("message", ex.getMessage());
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(body);
+    }
+
+    @ExceptionHandler(TaskRejectException.class)
+    public ResponseEntity<Map<String, Object>> handleTaskRejectException(TaskRejectException e) {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("timestamp", LocalDateTime.now());
+        body.put("status", HttpStatus.TOO_MANY_REQUESTS.value());
+        body.put("error", "Too many requests ");
+        body.put("message", e.getMessage());
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(body);
     }
 }
