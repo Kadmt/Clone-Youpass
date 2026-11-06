@@ -14,8 +14,6 @@ import java.util.List;
 @Slf4j
 public class ReadingValidationService {
 
-    private final ObjectMapper objectMapper;
-
     /**
      * Kiểm tra và chuẩn hóa toàn bộ đề thi trong ReadingUploadPreviewDto,
      * tự động gắn cờ cảnh báo needsAdminReview và đếm validCount, warningCount.
