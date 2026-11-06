@@ -18,7 +18,7 @@ class ReadingValidationServiceTest {
 
     @BeforeEach
     void setUp() {
-        validationService = new ReadingValidationService(new ObjectMapper());
+        validationService = new ReadingValidationService();
     }
 
     @Test

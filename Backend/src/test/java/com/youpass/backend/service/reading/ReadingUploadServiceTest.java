@@ -13,6 +13,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContext;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -48,6 +51,12 @@ class ReadingUploadServiceTest {
 
     @BeforeEach
     void setUp() {
+        Authentication auth = mock(Authentication.class);
+        lenient().when(auth.getName()).thenReturn("admin");
+        SecurityContext securityContext = mock(SecurityContext.class);
+        lenient().when(securityContext.getAuthentication()).thenReturn(auth);
+        SecurityContextHolder.setContext(securityContext);
+
         uploadService = new ReadingUploadService(
                 taskRepository,
                 testGroupRepository,
