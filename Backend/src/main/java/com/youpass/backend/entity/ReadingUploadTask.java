@@ -4,6 +4,7 @@ import com.youpass.backend.enums.TaskStatus;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.time.LocalDateTime;
 
@@ -38,6 +39,9 @@ public class ReadingUploadTask {
 
     @Column(name = "created_at")
     private LocalDateTime createdAt;
+
+    @Column(name = "created_by")
+    private String createdBy;
 
     @Column(name = "updated_at")
     private LocalDateTime updatedAt;

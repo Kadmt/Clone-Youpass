@@ -1,5 +1,6 @@
 package com.youpass.backend.service.extraction;
 
+import com.youpass.backend.common.constants.ReadingUploadMessages;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -17,9 +18,8 @@ public class DocumentExtractionManager {
 
     public String extractText(MultipartFile file) throws Exception {
         if (file == null || file.isEmpty()) {
-            throw new IllegalArgumentException("File tải lên không được để trống.");
+            throw new IllegalArgumentException(ReadingUploadMessages.FILE_EMPTY);
         }
-
         String filename = file.getOriginalFilename();
         String contentType = file.getContentType();
 
@@ -36,7 +36,6 @@ public class DocumentExtractionManager {
             }
         }
 
-        throw new IllegalArgumentException("Định dạng file không được hỗ trợ: " + filename + 
-                ". Hệ thống hiện tại hỗ trợ định dạng Microsoft Word (.docx).");
+        throw new IllegalArgumentException(ReadingUploadMessages.FILE_INVALID_FORMAT);
     }
 }

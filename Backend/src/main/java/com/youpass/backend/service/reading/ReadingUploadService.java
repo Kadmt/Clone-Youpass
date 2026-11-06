@@ -1,18 +1,23 @@
 package com.youpass.backend.service.reading;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.youpass.backend.common.constants.ReadingUploadMessages;
 import com.youpass.backend.dto.reading.upload.*;
 import com.youpass.backend.entity.*;
 import com.youpass.backend.enums.TaskStatus;
 import com.youpass.backend.exception.business.ResourceNotFoundException;
+import com.youpass.backend.exception.system.TaskRejectException;
 import com.youpass.backend.repository.TestGroupRepository;
 import com.youpass.backend.repository.reading.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -33,7 +38,18 @@ public class ReadingUploadService {
      * Tạo một task mới và lưu vào DB ở trạng thái PENDING
      */
     @Transactional
+    @PreAuthorize("hasRole('ADMIN')")
     public ReadingUploadTask initUploadTask(String filename, Long targetTestGroupId) {
+
+        String currentAdmin = SecurityContextHolder.getContext().getAuthentication().getName();
+        long activeTaskCount = taskRepository.countByCreatedByAndStatusIn(
+                currentAdmin,
+                List.of(TaskStatus.PENDING, TaskStatus.PROCESSING)
+        );
+        if (activeTaskCount >= 2) {
+            throw new TaskRejectException(String.format(ReadingUploadMessages.RATE_LIMIT_EXCEEDED, activeTaskCount));
+        }
+
         String taskId = UUID.randomUUID().toString();
         ReadingUploadTask task = new ReadingUploadTask();
         task.setId(taskId);
@@ -41,6 +57,7 @@ public class ReadingUploadService {
         task.setProgress(0);
         task.setCurrentStep("Tiếp nhận file " + filename);
         task.setTargetTestGroupId(targetTestGroupId);
+        task.setCreatedBy(currentAdmin);
         return taskRepository.save(task);
     }
 
