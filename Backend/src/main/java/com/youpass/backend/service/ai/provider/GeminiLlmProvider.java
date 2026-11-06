@@ -10,6 +10,7 @@ import org.springframework.web.client.RestClient;
 
 import java.util.*;
 
+// file cũ do không dùng Spring AI - bỏ trong tương lai
 @RequiredArgsConstructor
 @Slf4j
 @Component("GeminiProvider")

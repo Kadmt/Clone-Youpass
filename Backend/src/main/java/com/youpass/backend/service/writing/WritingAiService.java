@@ -151,7 +151,7 @@ public class WritingAiService {
         return result;
     }
 
-    String buildRagContext(List<Document> sampleEssays, List<Document> sampleVocabs) {
+    public String buildRagContext(List<Document> sampleEssays, List<Document> sampleVocabs) {
         String essays = sampleEssays.isEmpty()
                 ? "Không tìm thấy bài mẫu phù hợp."
                 : sampleEssays.stream()
@@ -227,7 +227,6 @@ public class WritingAiService {
                 } catch (InterruptedException ie) {
                     Thread.currentThread().interrupt();
                     throw new RuntimeException("Tiến trình bị ngắt khi retry", ie);
-
                 }
             }
         }
