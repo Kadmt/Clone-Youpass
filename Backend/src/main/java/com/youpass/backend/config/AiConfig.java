@@ -13,7 +13,7 @@ import java.time.Duration;
 @Configuration
 public class AiConfig {
 
-    @Bean(name = {"googleAiChatModel", "googleAIService"})
+    @Bean(name = {"googleAiChatModel"})
     @Primary
     public ChatClient googleAiChatModel(GoogleGenAiChatModel chatModel) {
         return ChatClient.builder(chatModel).build();

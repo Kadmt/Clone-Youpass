@@ -36,7 +36,7 @@ public class WritingPrompt {
     private String content;  // đề bài
 
     @Enumerated(EnumType.STRING)
-    @Column( name = "type", nullable = false)
+    @Column( name = "type", nullable = true)
     private WritingTaskType type;
 
     @Column( name = "image_url")

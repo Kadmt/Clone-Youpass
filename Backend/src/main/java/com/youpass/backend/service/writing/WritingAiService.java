@@ -197,7 +197,7 @@ public class WritingAiService {
                 return null;
             }
             // 3. Auto xác định MIME Type (jpg, png, ...)
-            MimeType mimeType = MediaTypeFactory.getMediaType(resource).orElse(MediaType.IMAGE_PNG);
+            MimeType mimeType = MediaTypeFactory.getMediaType(resource).orElse(MediaType.IMAGE_PNG); // cut corner
 
             return new Media(mimeType, new ByteArrayResource(resource.getContentAsByteArray()));
 

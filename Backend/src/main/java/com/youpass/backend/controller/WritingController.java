@@ -10,6 +10,7 @@ import com.youpass.backend.security.CustomUserDetails;
 import com.youpass.backend.service.writing.WritingService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.ai.model.google.genai.autoconfigure.embedding.GoogleGenAiTextEmbeddingProperties;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -55,4 +56,5 @@ public class WritingController {
             @AuthenticationPrincipal CustomUserDetails userDetails) {
         return ResponseEntity.ok(writingService.getAllWritingSubmission(userDetails.getId()));
     }
+
 }
