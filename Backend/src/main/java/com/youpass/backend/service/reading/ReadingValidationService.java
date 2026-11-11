@@ -63,7 +63,7 @@ public class ReadingValidationService {
         StringBuilder warning = new StringBuilder();
         boolean needsReview = false;
 
-        // 1. Kiểm tra loại câu hỏi
+        // 1. Kiểm tra dạng bài/ câu hỏi
         if (q.getQuestionType() == null || q.getQuestionType() == ReadingQuestionType.UNKNOWN) {
             needsReview = true;
             warning.append("⚠️ AI chưa nhận diện được dạng bài cho câu hỏi này.");

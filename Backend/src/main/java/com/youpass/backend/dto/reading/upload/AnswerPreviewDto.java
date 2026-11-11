@@ -10,7 +10,7 @@ import lombok.*;
 public class AnswerPreviewDto {
     private String answerKey;
     private String normalizedAnswer;
-    private String explanation;
+    private String explanation; // cần đào sâu hơn (expect là: trỏ đến tìm phần nội dung liên quan trong script )
     private String quoteInPassage;
     private String paragraphReference;
 }
