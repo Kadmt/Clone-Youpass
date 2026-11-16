@@ -1,0 +1,60 @@
+package com.youpass.backend.service.reading;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.youpass.backend.dto.reading.upload.ReadingUploadPreviewDto;
+import com.youpass.backend.service.extraction.DocumentExtractionManager;
+import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+import static org.mockito.ArgumentMatchers.*;
+
+class ReadingAsyncUploadServiceTest {
+    @Test void nullParserOutputWithMetadataReturnsStructuralIssues() throws Exception {
+        var progress = mock(ReadingUploadTaskProgressService.class);
+        var extractor = mock(DocumentExtractionManager.class);
+        var parser = mock(ReadingAiParserService.class);
+        var service = new ReadingAsyncUploadService(progress, extractor, parser, new ReadingValidationService(), new ObjectMapper());
+        when(extractor.extractText(any(java.io.InputStream.class), anyString(), nullable(String.class))).thenReturn("Document");
+        service.processUploadTaskAsync("id", "test.docx", null, new byte[]{1}, "Title", 1L);
+        var json = org.mockito.ArgumentCaptor.forClass(String.class);
+        verify(progress).completeTask(eq("id"), json.capture());
+        assertTrue(json.getValue().contains("COLLECTION_EMPTY"));
+        verify(progress, never()).failTask(anyString(), anyString());
+    }
+    @Test void nullTitlePreservesParserTitleAndCompletesWithStructuralIssues() throws Exception {
+        var progress = mock(ReadingUploadTaskProgressService.class);
+        var extractor = mock(DocumentExtractionManager.class);
+        var parser = mock(ReadingAiParserService.class);
+        var service = new ReadingAsyncUploadService(progress, extractor, parser, new ReadingValidationService(), new ObjectMapper());
+        when(extractor.extractText(any(java.io.InputStream.class), anyString(), nullable(String.class))).thenReturn("Document");
+        when(parser.parseDocument("Document")).thenReturn(ReadingUploadPreviewDto.builder().testTitle("Original").build());
+        service.processUploadTaskAsync("id", "test.docx", null, new byte[]{1}, null, null);
+        var json = org.mockito.ArgumentCaptor.forClass(String.class);
+        verify(progress).completeTask(eq("id"), json.capture());
+        assertTrue(json.getValue().contains("Original"));
+        assertTrue(json.getValue().contains("COLLECTION_EMPTY"));
+        verify(progress, never()).failTask(anyString(), anyString());
+    }
+    @Test void emptyDocumentFailsBeforeCallingAi() throws Exception {
+        var progress = mock(ReadingUploadTaskProgressService.class);
+        var extractor = mock(DocumentExtractionManager.class);
+        var parser = mock(ReadingAiParserService.class);
+        var service = new ReadingAsyncUploadService(progress, extractor, parser, new ReadingValidationService(), new ObjectMapper());
+        when(extractor.extractText(any(java.io.InputStream.class), anyString(), nullable(String.class))).thenReturn(" ");
+        service.processUploadTaskAsync("id", "test.docx", null, new byte[]{1}, "", null);
+        verify(progress).failTask(eq("id"), anyString());
+        verifyNoInteractions(parser);
+        verify(progress, never()).completeTask(anyString(), anyString());
+    }
+    @Test void initialProgressFailureIsHandled() {
+        var progress = mock(ReadingUploadTaskProgressService.class);
+        doThrow(new IllegalStateException("progress failure")).when(progress).updateProgress(eq("id"), eq(5), anyString());
+        var extractor = mock(DocumentExtractionManager.class);
+        var parser = mock(ReadingAiParserService.class);
+        var service = new ReadingAsyncUploadService(progress, extractor, parser, new ReadingValidationService(), new ObjectMapper());
+        service.processUploadTaskAsync("id", "test.docx", null, new byte[]{1}, null, null);
+        verify(progress).failTask("id", "progress failure");
+        verifyNoInteractions(extractor, parser);
+    }
+}
+

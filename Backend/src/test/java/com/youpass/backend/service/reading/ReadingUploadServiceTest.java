@@ -49,6 +49,31 @@ class ReadingUploadServiceTest {
 
     private ReadingUploadService uploadService;
 
+    @org.junit.jupiter.api.AfterEach
+    void clearSecurityContext() {
+        SecurityContextHolder.clearContext();
+    }
+
+    @Test
+    void rejectsInvalidPayloadBeforeAnyDatabaseWrite() {
+        var request = SaveReadingTestRequest.builder().passages(List.of(
+                PassagePreviewDto.builder().content(" ").build())).build();
+        var ex = assertThrows(com.youpass.backend.exception.business.UploadValidationException.class,
+                () -> uploadService.confirmAndSaveReadingTest(request));
+        assertFalse(ex.getIssues().isEmpty());
+        verifyNoInteractions(testGroupRepository, passageRepository, questionGroupRepository,
+                questionRepository, answerRepository);
+    }
+
+    @Test
+    void rejectsWrongTargetSkillBeforeCreatingTask() {
+        var target = new TestGroup();
+        target.setSkillType("listening");
+        when(testGroupRepository.findById(1L)).thenReturn(Optional.of(target));
+        assertThrows(IllegalArgumentException.class, () -> uploadService.initUploadTask("test.docx", 1L));
+        verifyNoInteractions(taskRepository);
+    }
+
     @BeforeEach
     void setUp() {
         Authentication auth = mock(Authentication.class);
@@ -64,7 +89,8 @@ class ReadingUploadServiceTest {
                 questionGroupRepository,
                 questionRepository,
                 answerRepository,
-                new ObjectMapper()
+                new ObjectMapper(),
+                new ReadingValidationService()
         );
     }
 

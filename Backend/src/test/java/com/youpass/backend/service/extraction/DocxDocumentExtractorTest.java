@@ -16,6 +16,11 @@ class DocxDocumentExtractorTest {
     private final DocxDocumentExtractor extractor = new DocxDocumentExtractor();
 
     @Test
+    void rejectsCorruptDocx() {
+        assertThrows(Exception.class, () -> extractor.extractText(new ByteArrayInputStream(new byte[]{1, 2, 3})));
+    }
+
+    @Test
     @DisplayName("Kiểm tra supports định dạng docx")
     void testSupports() {
         assertTrue(extractor.supports("test.docx", null));

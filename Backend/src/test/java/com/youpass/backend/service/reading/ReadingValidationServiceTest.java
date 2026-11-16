@@ -97,7 +97,8 @@ class ReadingValidationServiceTest {
 
         assertEquals(1, result.getTotalQuestions());
         assertEquals(0, result.getValidCount());
-        assertEquals(1, result.getWarningCount());
+        assertEquals(0, result.getWarningCount());
+        assertEquals(1, result.getErrorCount());
 
         QuestionPreviewDto checked = result.getPassages().get(0).getQuestionGroups().get(0).getQuestions().get(0);
         assertTrue(checked.getNeedsAdminReview());
