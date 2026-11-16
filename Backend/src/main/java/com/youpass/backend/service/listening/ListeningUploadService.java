@@ -1,11 +1,10 @@
 package com.youpass.backend.service.listening;
 
 
-import com.youpass.backend.common.constants.ReadingUploadMessages;
-import com.youpass.backend.dto.reading.upload.ReadingUploadPreviewDto;
-import com.youpass.backend.dto.reading.upload.ReadingUploadTaskStatusDto;
+import com.youpass.backend.common.constants.UploadMessages;
+import com.youpass.backend.dto.listening.upload.ListeningUploadPreviewDto;
+import com.youpass.backend.dto.listening.upload.ListeningUploadTaskStatusDto;
 import com.youpass.backend.entity.ListeningUploadTask;
-import com.youpass.backend.entity.ReadingUploadTask;
 import com.youpass.backend.enums.TaskStatus;
 import com.youpass.backend.exception.business.ResourceNotFoundException;
 import com.youpass.backend.exception.system.TaskRejectException;
@@ -27,8 +26,15 @@ public class ListeningUploadService {
 
     private final ListeningUploadTaskRepository taskRepository;
     private final ObjectMapper objectMapper;
+    private final com.youpass.backend.repository.TestGroupRepository testGroupRepository;
 
     public ListeningUploadTask initUploadTask(String filename, Long targetTestGroupId) {
+        if (targetTestGroupId != null) {
+            var target = testGroupRepository.findById(targetTestGroupId)
+                    .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy TestGroup: " + targetTestGroupId));
+            if (!"listening".equalsIgnoreCase(target.getSkillType()))
+                throw new IllegalArgumentException("TestGroup không thuộc kỹ năng listening.");
+        }
 
         String currentAdmin = SecurityContextHolder.getContext().getAuthentication().getName();
         long activeTaskCount = taskRepository.countByCreatedByAndStatusIn(
@@ -36,7 +42,7 @@ public class ListeningUploadService {
                 List.of(TaskStatus.PENDING, TaskStatus.PROCESSING)
         );
         if (activeTaskCount >= 2) {
-            throw new TaskRejectException(String.format(ReadingUploadMessages.RATE_LIMIT_EXCEEDED, activeTaskCount));
+            throw new TaskRejectException(String.format(UploadMessages.RATE_LIMIT_EXCEEDED, activeTaskCount));
         }
 
         String taskId = UUID.randomUUID().toString();
@@ -52,20 +58,19 @@ public class ListeningUploadService {
     }
 
     @Transactional(readOnly = true)
-    public ReadingUploadTaskStatusDto getTaskStatus(String taskId) {
-        ReadingUploadTask task = taskRepository.findById(taskId)
+    public ListeningUploadTaskStatusDto getTaskStatus(String taskId) {
+        ListeningUploadTask task = taskRepository.findById(taskId)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy task upload với ID: " + taskId));
 
-        ReadingUploadPreviewDto previewData = null;
+        ListeningUploadPreviewDto previewData = null;
         if (task.getPreviewDataJson() != null && !task.getPreviewDataJson().isBlank()) {
             try {
-                previewData = objectMapper.readValue(task.getPreviewDataJson(), ReadingUploadPreviewDto.class);
+                previewData = objectMapper.readValue(task.getPreviewDataJson(), ListeningUploadPreviewDto.class);
             } catch (Exception e) {
                 log.error("Không thể deserialize preview data từ task {}: {}", taskId, e.getMessage());
             }
         }
-
-        return ReadingUploadTaskStatusDto.builder()
+        return ListeningUploadTaskStatusDto.builder()
                 .taskId(task.getId())
                 .status(task.getStatus())
                 .progress(task.getProgress())

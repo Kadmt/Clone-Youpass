@@ -1,5 +1,5 @@
 package com.youpass.backend.dto.listening.upload;
-import com.youpass.backend.enums.ReadingQuestionType;
+import com.youpass.backend.enums.ListeningQuestionType;
 import lombok.*;
 
 @Getter
@@ -10,11 +10,10 @@ import lombok.*;
 public class QuestionPreviewDto {
     private Integer questionNumber;
     private String questionText;
-    private ReadingQuestionType questionType;
+    private ListeningQuestionType questionType;
     private String optionsJson;
     private AnswerPreviewDto answer;
     private Boolean needsAdminReview;
-    private String warningMessage;
 }
 
 

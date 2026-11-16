@@ -1,6 +1,4 @@
 package com.youpass.backend.dto.listening.upload;
-
-import com.youpass.backend.dto.reading.upload.QuestionPreviewDto;
 import com.youpass.backend.enums.ListeningQuestionType;
 import lombok.*;
 
@@ -17,6 +15,7 @@ public class QuestionGroupPreviewDto {
     private ListeningQuestionType groupType;
     private String instruction;
     private String sharedContent;
+    private String imageUrl;
     @Builder.Default
     private List<QuestionPreviewDto> questions = new ArrayList<>();
 }

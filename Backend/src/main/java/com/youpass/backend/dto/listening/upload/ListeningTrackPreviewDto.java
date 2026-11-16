@@ -1,6 +1,5 @@
 package com.youpass.backend.dto.listening.upload;
 
-import com.youpass.backend.dto.reading.upload.QuestionGroupPreviewDto;
 import lombok.*;
 
 import java.util.ArrayList;

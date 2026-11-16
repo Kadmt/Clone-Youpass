@@ -1,6 +1,5 @@
 package com.youpass.backend.dto.listening.upload;
 
-import com.youpass.backend.dto.reading.upload.PassagePreviewDto;
 import lombok.*;
 
 import java.util.ArrayList;
@@ -18,8 +17,13 @@ public class ListeningUploadPreviewDto {
     private Integer totalQuestions;
     private Integer validCount;
     private Integer warningCount;
+    // Counts questions affected by ERROR issues, including group-level errors.
+    private Integer errorCount;
+    private Integer transcript_count;
     @Builder.Default
-    private List<ListeningTrackPreviewDto> passages = new ArrayList<>();
+    private List<ListeningTrackPreviewDto> tracks = new ArrayList<>();
+    @Builder.Default
+    private List<ValidationIssueDto> issues = new ArrayList<>();
 }
 
 

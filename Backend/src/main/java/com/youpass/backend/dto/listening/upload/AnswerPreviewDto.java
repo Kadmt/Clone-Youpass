@@ -12,6 +12,5 @@ public class AnswerPreviewDto {
     private String answerKey;
     private String normalizedAnswer;
     private String explanation;
-    private String quoteInPassage;
-    private String paragraphReference;
+    private String quoteInTranscript;
 }
