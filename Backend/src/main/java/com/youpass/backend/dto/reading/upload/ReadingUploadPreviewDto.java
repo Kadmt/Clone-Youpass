@@ -17,6 +17,9 @@ public class ReadingUploadPreviewDto {
     private Integer totalQuestions;
     private Integer validCount;
     private Integer warningCount;
+    private Integer errorCount;
+    @Builder.Default
+    private List<com.youpass.backend.dto.listening.upload.ValidationIssueDto> issues = new ArrayList<>();
     @Builder.Default
     private List<PassagePreviewDto> passages = new ArrayList<>();
 }

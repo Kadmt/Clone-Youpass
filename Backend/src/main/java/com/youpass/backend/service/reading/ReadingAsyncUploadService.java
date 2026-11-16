@@ -32,9 +32,11 @@ public class ReadingAsyncUploadService {
                                        String testTitle,
                                        Long targetTestGroupId ) {
         log.info("Bắt đầu xử lý bất đồng bộ cho Task ID: {}", taskId);
-        taskProgressService.updateProgress(taskId, 5, "Đang khởi tạo tiến trình xử lý tài liệu...");
+
 
         try {
+            taskProgressService.updateProgress(taskId, 5, "Đang khởi tạo tiến trình xử lý tài liệu...");
+
             // 1. Trích xuất text từ file Word (.docx)
             taskProgressService.updateProgress(taskId, 15, "Đang trích xuất văn bản từ file " + filename + "...");
             String extractedText = extractionManager.extractText(new ByteArrayInputStream(fileBytes), filename, contentType );
@@ -45,8 +47,11 @@ public class ReadingAsyncUploadService {
 
             // 2. Gọi AI phân tích và phân loại 9 dạng câu hỏi
             ReadingUploadPreviewDto rawPreview = aiParserService.parseDocument(extractedText);
+            if (rawPreview == null) {
+                rawPreview = new ReadingUploadPreviewDto();
+            }
 
-            if (testTitle != null || !testTitle.isBlank()) {
+            if (testTitle != null && !testTitle.isBlank()) {
                 rawPreview.setTestTitle(testTitle);
             }
 

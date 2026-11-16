@@ -1,108 +1,140 @@
 package com.youpass.backend.service.reading;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.youpass.backend.dto.reading.upload.*;
+import com.youpass.backend.dto.listening.upload.ValidationIssueDto;
 import com.youpass.backend.enums.ReadingQuestionType;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
+import com.youpass.backend.enums.SeverityLevel;
 import org.springframework.stereotype.Service;
 
-import java.util.List;
+import java.util.*;
+import static com.youpass.backend.service.validation.UploadValidationSupport.*;
 
 @Service
-@RequiredArgsConstructor
-@Slf4j
 public class ReadingValidationService {
 
-    /**
-     * Kiểm tra và chuẩn hóa toàn bộ đề thi trong ReadingUploadPreviewDto,
-     * tự động gắn cờ cảnh báo needsAdminReview và đếm validCount, warningCount.
-     */
     public ReadingUploadPreviewDto validateAndEnrich(ReadingUploadPreviewDto preview) {
-        if (preview == null || preview.getPassages() == null) {
-            return preview;
+        if (preview == null) {
+            preview = new ReadingUploadPreviewDto();
         }
+        List<ValidationIssueDto> issues = new ArrayList<>();
+        preview.setIssues(issues);
+        int total = 0;
+        int errors = 0;
+        int warnings = 0;
 
-        int totalQuestions = 0;
-        int validCount = 0;
-        int warningCount = 0;
+        Set<Integer> questionNumbers = new HashSet<>();
+        Set<Integer> itemOrders = new HashSet<>();
+        var items = preview.getPassages();
 
-        for (PassagePreviewDto passage : preview.getPassages()) {
-            if (passage.getQuestionGroups() == null) {
-                continue;
-            }
+        if (collection(items, "passages", issues)) {
+            for (int i = 0; i < items.size(); i++) {
+                var item = items.get(i);
+                String itemPath = "passages[" + i + "]";
+                if (!element(item, itemPath, issues)) continue;
 
-            for (QuestionGroupPreviewDto group : passage.getQuestionGroups()) {
-                if (group.getQuestions() == null) {
-                    continue;
-                }
+                int itemStart = issues.size();
+                if (item.getOrderIndex() == null) item.setOrderIndex(i + 1);
+                number(item.getOrderIndex(), itemOrders, itemPath + ".orderIndex", issues);
+                required(item.getContent(), "PASSAGE_CONTENT_MISSING", itemPath + ".content", issues);
+                boolean itemError = hasErrors(issues.subList(itemStart, issues.size()));
+                Set<Integer> groupOrders = new HashSet<>();
+                if (!collection(item.getQuestionGroups(), itemPath + ".questionGroups", issues)) continue;
 
-                for (QuestionPreviewDto question : group.getQuestions()) {
-                    totalQuestions++;
-                    validateQuestion(question, group);
+                for (int g = 0; g < item.getQuestionGroups().size(); g++) {
+                    var group = item.getQuestionGroups().get(g);
+                    String groupPath = itemPath + ".questionGroups[" + g + "]";
+                    if (!element(group, groupPath, issues)) continue;
 
-                    if (Boolean.TRUE.equals(question.getNeedsAdminReview())) {
-                        warningCount++;
-                    } else {
-                        validCount++;
+                    int groupStart = issues.size();
+                    if (group.getOrderIndex() == null) group.setOrderIndex(g + 1);
+                    number(group.getOrderIndex(), groupOrders, groupPath + ".orderIndex", issues);
+                    if (group.getGroupType() == null || group.getGroupType() == ReadingQuestionType.UNKNOWN) {
+                        issue(issues, "GROUP_TYPE_UNKNOWN", groupPath + ".groupType",
+                                "Chưa xác định dạng nhóm câu hỏi.");
+                    }
+                    if (requiresImage(group.getGroupType()) && blank(group.getImageUrl())) {
+                        issue(issues, "IMAGE_MISSING", groupPath + ".imageUrl", "Thiếu ảnh cho dạng bài này.");
+                    }
+                    boolean groupError = hasErrors(issues.subList(groupStart, issues.size()));
+                    if (!collection(group.getQuestions(), groupPath + ".questions", issues)) continue;
+
+                    for (int q = 0; q < group.getQuestions().size(); q++) {
+                        var question = group.getQuestions().get(q);
+                        String questionPath = groupPath + ".questions[" + q + "]";
+                        if (!element(question, questionPath, issues)) continue;
+
+                        total++;
+                        int questionStart = issues.size();
+                        validateQuestion(question, group, questionPath, questionNumbers, issues);
+                        var questionIssues = issues.subList(questionStart, issues.size());
+                        boolean error = itemError || groupError || hasErrors(questionIssues);
+                        boolean warning = questionIssues.stream()
+                                .anyMatch(v -> v.getSeverity() == SeverityLevel.WARNING);
+                        if (error) errors++;
+                        if (warning) warnings++;
+                        question.setNeedsAdminReview(error || warning);
+                        // Legacy per-question message includes applicable parent errors.
+                        List<String> messages = new ArrayList<>();
+                        for (var issue : issues) {
+                            String field = issue.getFieldPath();
+                            if (field.startsWith(questionPath + ".")
+                                    || field.equals(groupPath + ".imageUrl")
+                                    || field.equals(groupPath + ".groupType")
+                                    || field.equals(groupPath + ".orderIndex")
+                                    || field.equals(itemPath + ".content")
+                                    || field.equals(itemPath + ".orderIndex")) {
+                                messages.add(issue.getMessage());
+                            }
+                        }
+                        question.setWarningMessage(messages.isEmpty() ? null : String.join(" | ", messages));
                     }
                 }
             }
         }
+        preview.setTotalQuestions(total);
+        preview.setErrorCount(errors);
+        preview.setValidCount(total - errors);
+        preview.setWarningCount(warnings);
 
-        preview.setTotalQuestions(totalQuestions);
-        preview.setValidCount(validCount);
-        preview.setWarningCount(warningCount);
-
-        log.info("Validated Reading Preview: Total={}, Valid={}, Warnings={}", 
-                totalQuestions, validCount, warningCount);
         return preview;
     }
 
-    private void validateQuestion(QuestionPreviewDto q, QuestionGroupPreviewDto group) {
-        StringBuilder warning = new StringBuilder();
-        boolean needsReview = false;
-
-        // 1. Kiểm tra dạng bài/ câu hỏi
-        if (q.getQuestionType() == null || q.getQuestionType() == ReadingQuestionType.UNKNOWN) {
-            needsReview = true;
-            warning.append("⚠️ AI chưa nhận diện được dạng bài cho câu hỏi này.");
+    private void validateQuestion(QuestionPreviewDto question, QuestionGroupPreviewDto group,
+                                  String path, Set<Integer> numbers, List<ValidationIssueDto> issues) {
+        number(question.getQuestionNumber(), numbers, path + ".questionNumber", issues);
+        var type = question.getQuestionType();
+        if (type == null || type == ReadingQuestionType.UNKNOWN) {
+            issue(issues, "QUESTION_TYPE_UNKNOWN", path + ".questionType",
+                    "AI chưa nhận diện được dạng bài cho câu hỏi này.");
+        } else if (group.getGroupType() != null && group.getGroupType() != ReadingQuestionType.UNKNOWN
+                && type != group.getGroupType()) {
+            issue(issues, "QUESTION_TYPE_MISMATCH", path + ".questionType", "Dạng câu hỏi không khớp nhóm.");
         }
 
-        // 2. Kiểm tra đáp án đúng
-        AnswerPreviewDto answer = q.getAnswer();
-        if (answer == null || answer.getAnswerKey() == null || answer.getAnswerKey().isBlank()) {
-            needsReview = true;
-            if (!warning.isEmpty()) warning.append(" | ");
-            warning.append("⚠️ Thiếu đáp án đúng. Vui lòng điền đáp án.");
+        var answer = question.getAnswer();
+        if (answer == null || blank(answer.getAnswerKey())) {
+            if (answer != null) answer.setNormalizedAnswer(null);
+            issue(issues, "ANSWER_MISSING", path + ".answer.answerKey", "Thiếu đáp án đúng. Vui lòng điền đáp án.");
         } else {
-            // Chuẩn hóa normalizedAnswer
             String key = answer.getAnswerKey().trim();
-            if (q.getQuestionType() == ReadingQuestionType.IDENTIFYING_INFORMATION ||
-                q.getQuestionType() == ReadingQuestionType.MULTIPLE_CHOICE) {
-                answer.setNormalizedAnswer(key.toUpperCase());
-            } else {
-                answer.setNormalizedAnswer(key.toLowerCase());
+            answer.setNormalizedAnswer(type == ReadingQuestionType.MULTIPLE_CHOICE || type == ReadingQuestionType.IDENTIFYING_INFORMATION
+                    ? key.toUpperCase(Locale.ROOT) : key.toLowerCase(Locale.ROOT));
+            if (type == ReadingQuestionType.IDENTIFYING_INFORMATION) {
+                String normalized = key.replaceAll("\\s+", " ").toUpperCase(Locale.ROOT);
+                answer.setNormalizedAnswer(normalized);
+                if (!Set.of("TRUE", "FALSE", "NOT GIVEN", "YES", "NO").contains(normalized)) {
+                    issue(issues, "ANSWER_INVALID", path + ".answer.answerKey",
+                            "Đáp án phải là TRUE/FALSE/NOT GIVEN hoặc YES/NO/NOT GIVEN.");
+                }
             }
         }
-
-        // 3. Kiểm tra trắc nghiệm (MULTIPLE_CHOICE)
-        if (q.getQuestionType() == ReadingQuestionType.MULTIPLE_CHOICE) {
-            if (q.getOptionsJson() == null || q.getOptionsJson().isBlank()) {
-                needsReview = true;
-                if (!warning.isEmpty()) warning.append(" | ");
-                warning.append("⚠️ Thiếu danh sách lựa chọn A, B, C, D.");
-            }
+        if (type == ReadingQuestionType.MULTIPLE_CHOICE) {
+            options(question.getOptionsJson(), answer == null ? null : answer.getAnswerKey(), true, path, issues);
         }
+        required(question.getQuestionText(), "QUESTION_TEXT_MISSING", path + ".questionText", issues);
+    }
 
-        // 4. Kiểm tra nội dung câu hỏi
-        if (q.getQuestionText() == null || q.getQuestionText().isBlank()) {
-            needsReview = true;
-            if (!warning.isEmpty()) warning.append(" | ");
-            warning.append("⚠️ Nội dung câu hỏi đang bị trống.");
-        }
-
-        q.setNeedsAdminReview(needsReview);
-        q.setWarningMessage(warning.isEmpty() ? null : warning.toString());
+    private boolean requiresImage(ReadingQuestionType type) {
+        return type == ReadingQuestionType.DIAGRAM_LABEL_COMPLETION;
     }
 }

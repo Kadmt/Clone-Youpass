@@ -16,6 +16,7 @@ public class QuestionGroupPreviewDto {
     private ReadingQuestionType groupType;
     private String instruction;
     private String sharedContent;
+    private String imageUrl;
     @Builder.Default
     private List<QuestionPreviewDto> questions = new ArrayList<>();
 }

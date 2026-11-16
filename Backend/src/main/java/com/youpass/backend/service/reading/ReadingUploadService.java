@@ -1,7 +1,7 @@
 package com.youpass.backend.service.reading;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.youpass.backend.common.constants.ReadingUploadMessages;
+import com.youpass.backend.common.constants.UploadMessages;
 import com.youpass.backend.dto.reading.upload.*;
 import com.youpass.backend.entity.*;
 import com.youpass.backend.enums.TaskStatus;
@@ -33,6 +33,7 @@ public class ReadingUploadService {
     private final ReadingQuestionRepository questionRepository;
     private final ReadingAnswerRepository answerRepository;
     private final ObjectMapper objectMapper;
+    private final ReadingValidationService validationService;
 
     /**
      * Tạo một task mới và lưu vào DB ở trạng thái PENDING
@@ -40,6 +41,7 @@ public class ReadingUploadService {
     @Transactional
     @PreAuthorize("hasRole('ADMIN')")
     public ReadingUploadTask initUploadTask(String filename, Long targetTestGroupId) {
+        validateTarget(targetTestGroupId);
 
         String currentAdmin = SecurityContextHolder.getContext().getAuthentication().getName();
         long activeTaskCount = taskRepository.countByCreatedByAndStatusIn(
@@ -47,7 +49,7 @@ public class ReadingUploadService {
                 List.of(TaskStatus.PENDING, TaskStatus.PROCESSING)
         );
         if (activeTaskCount >= 2) {
-            throw new TaskRejectException(String.format(ReadingUploadMessages.RATE_LIMIT_EXCEEDED, activeTaskCount));
+            throw new TaskRejectException(String.format(UploadMessages.RATE_LIMIT_EXCEEDED, activeTaskCount));
         }
 
         String taskId = UUID.randomUUID().toString();
@@ -93,9 +95,11 @@ public class ReadingUploadService {
      */
     @Transactional
     public Map<String, Object> confirmAndSaveReadingTest(SaveReadingTestRequest request) {
-        if (request == null || request.getPassages() == null || request.getPassages().isEmpty()) {
-            throw new IllegalArgumentException("Dữ liệu đề thi lưu không được để trống.");
-        }
+        ReadingUploadPreviewDto preview = validationService.validateAndEnrich(
+                ReadingUploadPreviewDto.builder().passages(request == null ? null : request.getPassages()).build());
+        if (com.youpass.backend.service.validation.UploadValidationSupport.hasErrors(preview.getIssues()))
+            throw new com.youpass.backend.exception.business.UploadValidationException(preview.getIssues());
+        validateTarget(request.getTargetTestGroupId());
 
         TestGroup testGroup;
         boolean isNewTestGroup = false;
@@ -142,7 +146,8 @@ public class ReadingUploadService {
                 ReadingQuestionGroup group = new ReadingQuestionGroup();
                 group.setPassage(passage);
                 group.setOrderIndex(groupDto.getOrderIndex() != null ? groupDto.getOrderIndex() : groupIndex);
-                group.setGroupType(groupDto.getGroupType() != null ? groupDto.getGroupType().name() : "UNKNOWN");
+                group.setGroupType(groupDto.getGroupType());
+                group.setImageUrl(groupDto.getImageUrl());
                 group.setInstruction(groupDto.getInstruction());
                 group.setSharedContent(groupDto.getSharedContent());
                 group = questionGroupRepository.save(group);
@@ -160,7 +165,7 @@ public class ReadingUploadService {
                     question.setQuestionGroup(group);
                     question.setOrderIndex(qDto.getQuestionNumber() != null ? qDto.getQuestionNumber() : totalQuestions);
                     question.setQuestionText(qDto.getQuestionText());
-                    question.setQuestionType(qDto.getQuestionType() != null ? qDto.getQuestionType().name() : group.getGroupType());
+                    question.setQuestionType(qDto.getQuestionType());
 
                     String ansKey = (qDto.getAnswer() != null && qDto.getAnswer().getAnswerKey() != null)
                             ? qDto.getAnswer().getAnswerKey().trim()
@@ -199,5 +204,13 @@ public class ReadingUploadService {
         log.info("Lưu đề thi hoàn tất cho TestGroup ID: {} ({} Passages, {} Questions)", 
                 testGroup.getId(), totalPassages, totalQuestions);
         return result;
+    }
+
+    private void validateTarget(Long id) {
+        if (id == null) return;
+        TestGroup target = testGroupRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy TestGroup: " + id));
+        if (!"reading".equalsIgnoreCase(target.getSkillType()))
+            throw new IllegalArgumentException("TestGroup không thuộc kỹ năng reading.");
     }
 }
