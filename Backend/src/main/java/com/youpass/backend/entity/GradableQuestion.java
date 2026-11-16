@@ -4,6 +4,6 @@ public interface GradableQuestion {
     Long getId();
     String getCorrectAnswer();
     String getQuestionText();
-    String getQuestionType();
+    Enum<?> getQuestionType();
     String getOptionsJson();
 }

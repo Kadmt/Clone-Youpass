@@ -66,7 +66,7 @@ public class ScoringService {
             results.add(QuestionReviewDetailDto.builder()
                     .questionId(q.getId())
                     .questionText(q.getQuestionText())
-                    .questionType(q.getQuestionType())
+                    .questionType(q.getQuestionType() == null ? null : q.getQuestionType().name())
                     .optionsJson(q.getOptionsJson())
                     .userAnswer(userAnswer)
                     .correctAnswer(q.getCorrectAnswer())

@@ -54,7 +54,7 @@ public class ListeningService {
         List<QuestionDto> mappedListeningQuestion = questions.stream().map(q -> QuestionDto.builder()
                 .id(q.getId())
                 .questionText(q.getQuestionText())
-                .questionType(q.getQuestionType())
+                .questionType(q.getQuestionType() == null ? null : q.getQuestionType().name())
                 .optionsJson(q.getOptionsJson())
                 .build()).toList();
         return ListeningTrackDto.builder()
@@ -204,7 +204,7 @@ public class ListeningService {
                 .map(q -> QuestionDto.builder()
                         .id(q.getId())
                         .questionText(q.getQuestionText())
-                        .questionType(q.getQuestionType())
+                        .questionType(q.getQuestionType() == null ? null : q.getQuestionType().name())
                         .optionsJson(q.getOptionsJson())
                         .build()).toList();
     }

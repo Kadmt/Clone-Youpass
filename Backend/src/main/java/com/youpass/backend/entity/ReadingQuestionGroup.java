@@ -1,6 +1,7 @@
 package com.youpass.backend.entity;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.youpass.backend.enums.ReadingQuestionType;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -27,13 +28,17 @@ public class ReadingQuestionGroup {
     private Integer orderIndex;
 
     @Column(name = "group_type")
-    private String groupType;
+    @Enumerated(EnumType.STRING)
+    private ReadingQuestionType groupType;
 
     @Column(name = "instruction", columnDefinition = "TEXT")
     private String instruction;
 
     @Column(name = "shared_content", columnDefinition = "TEXT")
     private String sharedContent;
+
+    @Column(name = "image_url", columnDefinition = "TEXT")
+    private String imageUrl;
 
     @OneToMany(mappedBy = "questionGroup", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("orderIndex ASC, id ASC")

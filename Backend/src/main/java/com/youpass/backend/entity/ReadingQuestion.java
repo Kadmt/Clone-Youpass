@@ -1,6 +1,7 @@
 package com.youpass.backend.entity;
 
 
+import com.youpass.backend.enums.ReadingQuestionType;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -23,7 +24,8 @@ public class ReadingQuestion implements GradableQuestion{
     private String questionText;
 
     @Column( name = "question_type")
-    private String questionType;
+    @Enumerated(EnumType.STRING)
+    private ReadingQuestionType questionType;
 
     @Column( name = "correct_answer")
     private String correctAnswer;

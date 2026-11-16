@@ -56,7 +56,7 @@ public class ReadingService {
         List<QuestionDto> questionDtos = passage.getQuestions().stream().map(q -> QuestionDto.builder()
                 .id(q.getId())
                 .questionText(q.getQuestionText())
-                .questionType(q.getQuestionType())
+                .questionType(q.getQuestionType() == null ? null : q.getQuestionType().name())
                 .optionsJson(q.getOptionsJson())
                 .build()).toList();
 
@@ -165,7 +165,7 @@ public class ReadingService {
                 .map(q -> QuestionDto.builder()
                 .id(q.getId())
                 .questionText(q.getQuestionText())
-                .questionType(q.getQuestionType())
+                .questionType(q.getQuestionType() == null ? null : q.getQuestionType().name())
                 .optionsJson(q.getOptionsJson())
                 .build()).toList();
     }
