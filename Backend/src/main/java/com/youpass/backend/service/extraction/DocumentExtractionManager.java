@@ -1,6 +1,6 @@
 package com.youpass.backend.service.extraction;
 
-import com.youpass.backend.common.constants.ReadingUploadMessages;
+import com.youpass.backend.common.constants.UploadMessages;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -18,7 +18,7 @@ public class DocumentExtractionManager {
 
     public String extractText(MultipartFile file) throws Exception {
         if (file == null || file.isEmpty()) {
-            throw new IllegalArgumentException(ReadingUploadMessages.FILE_EMPTY);
+            throw new IllegalArgumentException(UploadMessages.FILE_EMPTY);
         }
         String filename = file.getOriginalFilename();
         String contentType = file.getContentType();
@@ -36,6 +36,6 @@ public class DocumentExtractionManager {
             }
         }
 
-        throw new IllegalArgumentException(ReadingUploadMessages.FILE_INVALID_FORMAT);
+        throw new IllegalArgumentException(UploadMessages.FILE_INVALID_FORMAT);
     }
 }

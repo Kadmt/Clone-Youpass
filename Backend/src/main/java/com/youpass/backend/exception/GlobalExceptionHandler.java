@@ -9,13 +9,37 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
-
 import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
+    @ExceptionHandler({org.springframework.http.converter.HttpMessageNotReadableException.class,
+            org.springframework.web.bind.MethodArgumentNotValidException.class,
+            org.springframework.web.multipart.support.MissingServletRequestPartException.class,
+            org.springframework.web.bind.MissingServletRequestParameterException.class,
+            org.springframework.web.method.annotation.MethodArgumentTypeMismatchException.class})
+    public ResponseEntity<Map<String, Object>> handleInvalidRequest(Exception ex) {
+        return ResponseEntity.badRequest().body(Map.of("status", 400, "message", "Nội dung request không hợp lệ."));
+    }
+
+    @ExceptionHandler(com.youpass.backend.exception.business.UploadValidationException.class)
+    public ResponseEntity<Map<String, Object>> handleUploadValidation(
+            com.youpass.backend.exception.business.UploadValidationException ex) {
+        return ResponseEntity.badRequest().body(Map.of("status", 400, "message", ex.getMessage(), "issues", ex.getIssues()));
+    }
+
+    @ExceptionHandler(org.springframework.web.multipart.MaxUploadSizeExceededException.class)
+    public ResponseEntity<Map<String, Object>> handleUploadSize(Exception ex) {
+        return ResponseEntity.status(413).body(Map.of("status", 413, "message", "File hoặc request vượt dung lượng cho phép."));
+    }
+
+    @ExceptionHandler(org.springframework.core.task.TaskRejectedException.class)
+    public ResponseEntity<Map<String, Object>> handleExecutorRejection(Exception ex) {
+        return ResponseEntity.status(503).body(Map.of("status", 503, "message", "Hệ thống đang bận, vui lòng thử lại sau."));
+    }
 
     @ExceptionHandler(ResourceNotFoundException.class)
     public ResponseEntity<Map<String, Object>> handleResourceNotFound(ResourceNotFoundException ex) {

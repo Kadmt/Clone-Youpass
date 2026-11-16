@@ -12,7 +12,7 @@ public class DocxDocumentExtractor implements DocumentExtractor {
 
     @Override
     public boolean supports(String filename, String contentType) {
-        if (filename != null && filename.toLowerCase().endsWith(".docx")) {
+        if (filename != null && filename.toLowerCase(java.util.Locale.ROOT).endsWith(".docx")) {
             return true;
         }
         return "application/vnd.openxmlformats-officedocument.wordprocessingml.document".equalsIgnoreCase(contentType);
@@ -48,7 +48,6 @@ public class DocxDocumentExtractor implements DocumentExtractor {
                     }
                 }
             }
-
             return sb.toString();
         }
     }

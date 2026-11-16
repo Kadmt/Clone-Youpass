@@ -1,6 +1,6 @@
 package com.youpass.backend.common.constants;
 
-public final class ReadingUploadMessages {
+public final class UploadMessages {
     public static final String FILE_EMPTY = "File tải lên không được để trống.";
     public static final String FILE_INVALID_FORMAT = "Hệ thống chỉ hỗ trợ định dạng file Word (.docx).";
     public static final String RATE_LIMIT_EXCEEDED ="Bạn đang có %d đề thi đang được xử lý. Vui lòng đợi hoàn tất trước khi tải lên đề thi mới.";
