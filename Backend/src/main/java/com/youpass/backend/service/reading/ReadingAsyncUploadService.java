@@ -9,7 +9,6 @@ import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
 import java.io.ByteArrayInputStream;
-import java.io.InputStream;
 
 @Service
 @RequiredArgsConstructor
@@ -21,6 +20,7 @@ public class ReadingAsyncUploadService {
     private final ReadingAiParserService aiParserService;
     private final ReadingValidationService validationService;
     private final ObjectMapper objectMapper;
+    private final ReadingOriginalFileStorage originalFileStorage;
 
 
     // hàm bất đồng bộ
@@ -36,6 +36,7 @@ public class ReadingAsyncUploadService {
 
         try {
             taskProgressService.updateProgress(taskId, 5, "Đang khởi tạo tiến trình xử lý tài liệu...");
+            originalFileStorage.save(taskId, fileBytes);
 
             // 1. Trích xuất text từ file Word (.docx)
             taskProgressService.updateProgress(taskId, 15, "Đang trích xuất văn bản từ file " + filename + "...");
