@@ -38,7 +38,7 @@ public class ListeningService {
 
     // lấy tất cả các listening tracks
     public List<ListeningTrackDto> getAllListeningTracks() {
-        List<ListeningTrack> tracks = listeningTrackRepository.findAll();
+        List<ListeningTrack> tracks = listeningTrackRepository.findPublished();
 
         return tracks.stream().map(track -> ListeningTrackDto.builder()
                 .id(track.getId())
@@ -49,7 +49,7 @@ public class ListeningService {
     // lấy một bài listening
     @Transactional
     public ListeningTrackDto getListeningTrackDetail(Long id) {
-        ListeningTrack track = listeningTrackRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Can not find track with id: " + id ));
+        ListeningTrack track = listeningTrackRepository.findPublishedById(id).orElseThrow(() -> new ResourceNotFoundException("Can not find track with id: " + id ));
         List<ListeningQuestion> questions = track.getQuestions(); // OnetoMany --> use Transactional
         List<QuestionDto> mappedListeningQuestion = questions.stream().map(q -> QuestionDto.builder()
                 .id(q.getId())
@@ -69,7 +69,7 @@ public class ListeningService {
     // nộp và chấm điểm một part lẻ listening
     @Transactional
     public SubmissionListeningResultDto submitAnswers(Long userId, Long listeningTrackId, SubmitAnswersRequest answers) {
-        ListeningTrack listeningTrack = listeningTrackRepository.findById(listeningTrackId)
+        ListeningTrack listeningTrack = listeningTrackRepository.findPublishedById(listeningTrackId)
                 .orElseThrow(() -> new ResourceNotFoundException("Can not find listening track with id: " + listeningTrackId));
         List<ListeningQuestion> questions = listeningTrack.getQuestions();
 
@@ -172,7 +172,7 @@ public class ListeningService {
     // làm một bài full test Listening
     @Transactional(readOnly = true)
     public ListeningTestGroupDetailDto getOneFullTestListening(Long testGroupId) {
-        TestGroup testGroup = testGroupRepository.findById(testGroupId).orElseThrow(() -> new ResourceNotFoundException("Can not find test group with ID: " + testGroupId));
+        TestGroup testGroup = testGroupRepository.findPublishedById(testGroupId, "listening").orElseThrow(() -> new ResourceNotFoundException("Can not find test group with ID: " + testGroupId));
 
         if (!"listening".equalsIgnoreCase(testGroup.getSkillType())) {
             throw new IllegalArgumentException("Test group ID " + testGroupId + " is not a Listening test");

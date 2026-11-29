@@ -48,7 +48,7 @@ class ReadingUploadPersistenceTest {
                 repositories.getRepository(ReadingPassageRepository.class),
                 repositories.getRepository(ReadingQuestionGroupRepository.class),
                 repositories.getRepository(ReadingQuestionRepository.class), answers,
-                new ObjectMapper(), new ReadingValidationService());
+                new ObjectMapper(), new ReadingValidationService(), mock(com.youpass.backend.service.exam.ExamSnapshots.class));
         var manager = new JpaTransactionManager(factory);
         tx = new TransactionTemplate(manager);
         var proxy = new ProxyFactory(target);

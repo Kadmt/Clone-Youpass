@@ -17,7 +17,7 @@ public class TestGroupService {
     private final TestGroupRepository testGroupRepository;
 
     public List<TestGroupDto> getAllReadingFullTest() {
-        List<TestGroup> AllReadingFullTest = testGroupRepository.findBySkillType("reading");
+        List<TestGroup> AllReadingFullTest = testGroupRepository.findPublishedBySkill("reading");
 
         return AllReadingFullTest.stream().filter(testGroup -> "reading".equalsIgnoreCase(testGroup.getSkillType()))
                 .map(testGroup -> TestGroupDto.builder()
@@ -27,7 +27,7 @@ public class TestGroupService {
     }
 
     public List<TestGroupDto> getAllListeningFullTest() {
-        List<TestGroup> allListeningFullTest = testGroupRepository.findBySkillType("listening");
+        List<TestGroup> allListeningFullTest = testGroupRepository.findPublishedBySkill("listening");
 
         return allListeningFullTest.stream().map(testGroup -> TestGroupDto.builder()
                 .id(testGroup.getId())

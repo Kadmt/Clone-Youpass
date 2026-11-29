@@ -90,7 +90,7 @@ class ReadingUploadServiceTest {
                 questionRepository,
                 answerRepository,
                 new ObjectMapper(),
-                new ReadingValidationService()
+                new ReadingValidationService(), mock(com.youpass.backend.service.exam.ExamSnapshots.class)
         );
     }
 
@@ -131,12 +131,6 @@ class ReadingUploadServiceTest {
     @Test
     @DisplayName("Lưu đề thi mới vào đủ 5 bảng: test_groups, reading_passages, reading_question_groups, reading_questions, reading_answers")
     void testConfirmAndSaveReadingTest_Success() {
-        when(testGroupRepository.save(any(TestGroup.class))).thenAnswer(invocation -> {
-            TestGroup tg = invocation.getArgument(0);
-            tg.setId(10L);
-            return tg;
-        });
-
         when(passageRepository.save(any(ReadingPassage.class))).thenAnswer(invocation -> {
             ReadingPassage p = invocation.getArgument(0);
             p.setId(20L);
@@ -196,11 +190,12 @@ class ReadingUploadServiceTest {
 
         assertNotNull(result);
         assertEquals(true, result.get("success"));
-        assertEquals(10L, result.get("testGroupId"));
+        assertNull(result.get("testGroupId"));
+        assertEquals(List.of(20L), result.get("passageIds"));
         assertEquals(1, result.get("passagesSaved"));
         assertEquals(1, result.get("questionsSaved"));
 
-        verify(testGroupRepository, times(1)).save(any(TestGroup.class));
+        verify(testGroupRepository, never()).save(any(TestGroup.class));
         verify(passageRepository, times(1)).save(any(ReadingPassage.class));
         verify(questionGroupRepository, times(1)).save(any(ReadingQuestionGroup.class));
         verify(questionRepository, times(1)).save(any(ReadingQuestion.class));

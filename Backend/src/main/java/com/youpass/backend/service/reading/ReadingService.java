@@ -38,7 +38,7 @@ public class ReadingService {
 
     // lấy danh sách đề
     public List<PassageListDto> getAllPassages() {
-        List<ReadingPassage> passages = passageRepository.findAll();
+        List<ReadingPassage> passages = passageRepository.findPublished();
 
         return passages.stream()
                 .map(passage -> PassageListDto.builder()
@@ -50,7 +50,7 @@ public class ReadingService {
 
     // chi tiết đề kèm câu hỏi (không chứa đáp án)
     public PassageDetailDto getPassageDetail(Long id) {
-        ReadingPassage passage = passageRepository.findById(id)
+        ReadingPassage passage = passageRepository.findPublishedById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Passage not found with id: " + id));
 
         List<QuestionDto> questionDtos = passage.getQuestions().stream().map(q -> QuestionDto.builder()
@@ -71,7 +71,7 @@ public class ReadingService {
     // nộp bài chấm điểm
     @Transactional
     public SubmissionReadingResultDto submitAnswers(Long userId, Long passageId, SubmitAnswersRequest request) {
-        ReadingPassage passage = passageRepository.findById(passageId)
+        ReadingPassage passage = passageRepository.findPublishedById(passageId)
                 .orElseThrow(() -> new ResourceNotFoundException("Passage not found with id: " + passageId));
 
         User user = userRepository.findById(userId)
@@ -136,7 +136,7 @@ public class ReadingService {
 
     // lấy toàn bộ passages trong một bài test
     public ReadingTestGroupDetailDto getFullTest(Long testGroupId) {
-        TestGroup testGroup =  testGroupRepository.findById(testGroupId)
+        TestGroup testGroup =  testGroupRepository.findPublishedById(testGroupId, "reading")
                 .orElseThrow(() -> new ResourceNotFoundException("Can not find test group with Id: " + testGroupId));
 
         List<ReadingPassage> passages = passageRepository.findByTestGroupIdOrderByOrderIndexAsc(testGroupId);

@@ -16,6 +16,18 @@ import java.util.Map;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
+    @ExceptionHandler(com.youpass.backend.service.exam.ExamEditValidationException.class)
+    public ResponseEntity<Map<String,Object>> handleExamValidation(com.youpass.backend.service.exam.ExamEditValidationException ex) {
+        var issues = ex.getIssues().stream().map(i -> Map.of(
+                "code", i.getCode(), "path", i.getFieldPath(), "message", i.getMessage())).toList();
+        return ResponseEntity.badRequest().body(Map.of("code", "EXAM_VALIDATION_FAILED", "issues", issues));
+    }
+
+    @ExceptionHandler(com.youpass.backend.service.exam.ExamEditConflict.class)
+    public ResponseEntity<Map<String, Object>> handleExamConflict(com.youpass.backend.service.exam.ExamEditConflict ex) {
+        return ResponseEntity.status(409).body(Map.of("status", 409, "code", "EXAM_EDIT_CONFLICT", "message", ex.getMessage()));
+    }
+
     @ExceptionHandler({org.springframework.http.converter.HttpMessageNotReadableException.class,
             org.springframework.web.bind.MethodArgumentNotValidException.class,
             org.springframework.web.multipart.support.MissingServletRequestPartException.class,

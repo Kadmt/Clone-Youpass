@@ -1,6 +1,8 @@
 package com.youpass.backend.service.reading;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.youpass.backend.service.exam.ExamSnapshots;
+import java.util.ArrayList;
 import com.youpass.backend.common.constants.UploadMessages;
 import com.youpass.backend.dto.reading.upload.*;
 import com.youpass.backend.entity.*;
@@ -34,6 +36,7 @@ public class ReadingUploadService {
     private final ReadingAnswerRepository answerRepository;
     private final ObjectMapper objectMapper;
     private final ReadingValidationService validationService;
+    private final ExamSnapshots snapshots;
 
     /**
      * Tạo một task mới và lưu vào DB ở trạng thái PENDING
@@ -99,26 +102,13 @@ public class ReadingUploadService {
                 ReadingUploadPreviewDto.builder().passages(request == null ? null : request.getPassages()).build());
         if (com.youpass.backend.service.validation.UploadValidationSupport.hasErrors(preview.getIssues()))
             throw new com.youpass.backend.exception.business.UploadValidationException(preview.getIssues());
-        validateTarget(request.getTargetTestGroupId());
-
-        TestGroup testGroup;
-        boolean isNewTestGroup = false;
-
-        // 1. Xác định hoặc tạo mới TestGroup
-        if (request.getTargetTestGroupId() != null) {
-            testGroup = testGroupRepository.findById(request.getTargetTestGroupId())
-                    .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy TestGroup với ID: " + request.getTargetTestGroupId()));
-            log.info("Lưu bổ sung các bài đọc vào TestGroup có sẵn ID: {}", testGroup.getId());
-        } else {
-            testGroup = new TestGroup();
-            testGroup.setSkillType("reading");
-            testGroup.setTitle(request.getTestTitle() != null && !request.getTestTitle().isBlank() 
-                    ? request.getTestTitle() 
-                    : "IELTS Reading Test");
-            testGroup = testGroupRepository.save(testGroup);
-            isNewTestGroup = true;
-            log.info("Đã tạo mới TestGroup ID: {}", testGroup.getId());
+        Long groupId = request.getTargetTestGroupId();
+        TestGroup testGroup = null;
+        if (groupId != null) {
+            snapshots.lockDraftGroup(groupId, "reading");
+            testGroup = testGroupRepository.getReferenceById(groupId);
         }
+        List<Long> passageIds = new ArrayList<>();
 
         int totalPassages = 0;
         int totalQuestions = 0;
@@ -133,6 +123,7 @@ public class ReadingUploadService {
             passage.setTitle(passageDto.getTitle() != null ? passageDto.getTitle() : "Reading Passage " + totalPassages);
             passage.setContent(passageDto.getContent());
             passage = passageRepository.save(passage);
+            passageIds.add(passage.getId());
 
             if (passageDto.getQuestionGroups() == null) {
                 continue;
@@ -187,22 +178,24 @@ public class ReadingUploadService {
                         answer.setExplanation(ansDto.getExplanation());
                         answer.setQuoteInPassage(ansDto.getQuoteInPassage());
                         answer.setParagraphReference(ansDto.getParagraphReference());
+                        answer.setTranscriptReference(ansDto.getTranscriptReference());
                         answerRepository.save(answer);
                     }
                 }
             }
         }
 
+        passageRepository.flush();
+        passageIds.forEach(snapshots::captureReading);
+        if (groupId != null) snapshots.captureGroup(groupId, false);
         Map<String, Object> result = new HashMap<>();
         result.put("success", true);
-        result.put("message", isNewTestGroup ? "Tạo đề thi mới thành công!" : "Lưu bổ sung bài đọc vào đề thi thành công!");
-        result.put("testGroupId", testGroup.getId());
-        result.put("testTitle", testGroup.getTitle());
+        result.put("message", "Đã lưu bài đọc.");
+        result.put("testGroupId", groupId);
+        result.put("testTitle", testGroup == null ? request.getTestTitle() : testGroup.getTitle());
+        result.put("passageIds", passageIds);
         result.put("passagesSaved", totalPassages);
         result.put("questionsSaved", totalQuestions);
-
-        log.info("Lưu đề thi hoàn tất cho TestGroup ID: {} ({} Passages, {} Questions)", 
-                testGroup.getId(), totalPassages, totalQuestions);
         return result;
     }
 

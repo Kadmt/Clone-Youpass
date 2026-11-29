@@ -19,7 +19,7 @@ public class ReadingPassage {
     private Long id;
 
     @ManyToOne
-    @JoinColumn( name = "test_group_id", nullable = false)
+    @JoinColumn( name = "test_group_id")
     private TestGroup testGroup;
 
     @OneToMany(mappedBy = "passage")

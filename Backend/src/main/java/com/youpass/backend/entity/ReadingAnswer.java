@@ -37,4 +37,7 @@ public class ReadingAnswer {
 
     @Column(name = "paragraph_reference")
     private String paragraphReference;
+
+    @Column(name = "transcript_reference", columnDefinition = "TEXT")
+    private String transcriptReference;
 }
