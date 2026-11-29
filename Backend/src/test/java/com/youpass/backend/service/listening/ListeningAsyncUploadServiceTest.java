@@ -1,6 +1,6 @@
 package com.youpass.backend.service.listening;
 
-import tools.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.youpass.backend.dto.listening.upload.ListeningUploadPreviewDto;
 import com.youpass.backend.service.extraction.DocumentExtractionManager;
 import org.junit.jupiter.api.Test;
@@ -57,4 +57,3 @@ class ListeningAsyncUploadServiceTest {
         verifyNoInteractions(extractor, parser);
     }
 }
-
