@@ -100,9 +100,7 @@ public class ListeningValidationService {
             if (answer != null) answer.setNormalizedAnswer(null);
             issue(issues, "ANSWER_MISSING", path + ".answer.answerKey", "Thiếu đáp án đúng. Vui lòng điền đáp án.");
         } else {
-            String key = answer.getAnswerKey().trim();
-            answer.setNormalizedAnswer(type == ListeningQuestionType.MULTIPLE_CHOICE
-                    ? key.toUpperCase(Locale.ROOT) : key.toLowerCase(Locale.ROOT));
+            answer.setNormalizedAnswer(normalizeAnswerKey(answer.getAnswerKey(), type == null ? null : type.name()));
 
         }
         if (type == ListeningQuestionType.MULTIPLE_CHOICE) {

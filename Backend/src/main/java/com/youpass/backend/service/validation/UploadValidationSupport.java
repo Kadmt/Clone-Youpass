@@ -13,6 +13,12 @@ public final class UploadValidationSupport {
             .enable(com.fasterxml.jackson.databind.DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
 
     private UploadValidationSupport() {}
+    public static String normalizeAnswerKey(String answerKey, String type) {
+        String key = answerKey.trim();
+        if ("IDENTIFYING_INFORMATION".equals(type)) return key.replaceAll("\\s+", " ").toUpperCase(Locale.ROOT);
+        if ("MULTIPLE_CHOICE".equals(type)) return key.toUpperCase(Locale.ROOT);
+        return key.toLowerCase(Locale.ROOT);
+    }
     public static boolean blank(String value) { return value == null || value.isBlank(); }
     public static void issue(List<ValidationIssueDto> issues, String code, String path, String message) {
         issues.add(new ValidationIssueDto(code, SeverityLevel.ERROR, path, message));

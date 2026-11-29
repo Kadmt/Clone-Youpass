@@ -116,12 +116,9 @@ public class ReadingValidationService {
             if (answer != null) answer.setNormalizedAnswer(null);
             issue(issues, "ANSWER_MISSING", path + ".answer.answerKey", "Thiếu đáp án đúng. Vui lòng điền đáp án.");
         } else {
-            String key = answer.getAnswerKey().trim();
-            answer.setNormalizedAnswer(type == ReadingQuestionType.MULTIPLE_CHOICE || type == ReadingQuestionType.IDENTIFYING_INFORMATION
-                    ? key.toUpperCase(Locale.ROOT) : key.toLowerCase(Locale.ROOT));
+            String normalized = normalizeAnswerKey(answer.getAnswerKey(), type == null ? null : type.name());
+            answer.setNormalizedAnswer(normalized);
             if (type == ReadingQuestionType.IDENTIFYING_INFORMATION) {
-                String normalized = key.replaceAll("\\s+", " ").toUpperCase(Locale.ROOT);
-                answer.setNormalizedAnswer(normalized);
                 if (!Set.of("TRUE", "FALSE", "NOT GIVEN", "YES", "NO").contains(normalized)) {
                     issue(issues, "ANSWER_INVALID", path + ".answer.answerKey",
                             "Đáp án phải là TRUE/FALSE/NOT GIVEN hoặc YES/NO/NOT GIVEN.");
