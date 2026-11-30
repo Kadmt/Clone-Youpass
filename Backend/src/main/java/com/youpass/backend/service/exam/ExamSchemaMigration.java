@@ -32,6 +32,18 @@ public class ExamSchemaMigration implements SmartInitializingSingleton {
                 script("V2__draft_corrections.sql");
                 db.update("insert into exam_schema_migrations(version) values (2)");
             }
+            if (!applied(3)) {
+                script("V3__exam_attempts.sql");
+                db.update("insert into exam_schema_migrations(version) values (3)");
+            }
+            if (!applied(4)) {
+                script("V4__streak_submission_dates.sql");
+                db.update("insert into exam_schema_migrations(version) values (4)");
+            }
+            if (!applied(5)) {
+                script("V5__exam_retirement.sql");
+                db.update("insert into exam_schema_migrations(version) values (5)");
+            }
         });
     }
 
