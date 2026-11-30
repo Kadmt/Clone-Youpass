@@ -29,6 +29,7 @@ public class SubmissionService {
     private final WritingPromptRepository writingPromptRepository;
 
     private final ListeningTrackRepository listeningTrackRepository;
+    private final org.springframework.jdbc.core.JdbcTemplate db;
 
     // lấy danh sách các submission theo skillType
     public List<SubmissionHistoryDto> getAllSubmissions(Long userId, String skillType) {
@@ -36,7 +37,7 @@ public class SubmissionService {
         List<SubmissionHistoryDto> result = new ArrayList<>();
 
         // lấy title cho Reading
-        List<Long> readingIds = submissionList.stream().filter(s -> "reading".equalsIgnoreCase(s.getSkillType()))
+        List<Long> readingIds = submissionList.stream().filter(s -> s.getAttemptId() == null && "reading".equalsIgnoreCase(s.getSkillType()))
                 .map(Submission::getReferenceId)
                 .distinct()
                 .toList();
@@ -44,7 +45,7 @@ public class SubmissionService {
                 .stream().collect(Collectors.toMap(ReadingPassage::getId, ReadingPassage::getTitle));
 
         // lấy title cho Listening
-        List<Long> listeningIds = submissionList.stream().filter(s -> "listening".equalsIgnoreCase(s.getSkillType()))
+        List<Long> listeningIds = submissionList.stream().filter(s -> s.getAttemptId() == null && "listening".equalsIgnoreCase(s.getSkillType()))
                 .map(Submission::getReferenceId)
                 .distinct()
                 .toList();
@@ -60,10 +61,14 @@ public class SubmissionService {
                 .stream().collect(Collectors.toMap(WritingPrompt::getId, WritingPrompt::getTitle));
 
 
+        Map<Long,String> attemptTitles = new HashMap<>();
+        db.query("select id,title from exam_attempts where user_id=? and status='SUBMITTED'",
+                (org.springframework.jdbc.core.RowCallbackHandler) rs -> attemptTitles.put(rs.getLong("id"),rs.getString("title")),userId);
+
         for (Submission submission : submissionList) {
             Long referenceId = submission.getReferenceId();
 
-            String title = switch (submission.getSkillType().toLowerCase()) {
+            String title = submission.getAttemptId() != null ? attemptTitles.get(submission.getAttemptId()) : switch (submission.getSkillType().toLowerCase()) {
                 case "reading" -> readingTitle.getOrDefault(referenceId, "Unknown");
                 case "listening" -> listeningTitles.getOrDefault(referenceId, "Unknown");
                 case "writing" -> writingTitles.getOrDefault(referenceId, "Unknowns");

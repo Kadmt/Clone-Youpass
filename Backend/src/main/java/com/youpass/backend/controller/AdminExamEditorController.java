@@ -3,6 +3,7 @@ package com.youpass.backend.controller;
 import com.youpass.backend.service.exam.ExamSnapshots;
 import com.youpass.backend.service.exam.DraftExamWriter;
 import com.youpass.backend.service.listening.ListeningExamPersistence;
+import com.youpass.backend.service.writing.WritingService;
 import com.youpass.backend.dto.listening.upload.ListeningUploadPreviewDto;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -18,6 +19,28 @@ public class AdminExamEditorController {
     private final ExamSnapshots snapshots;
     private final ListeningExamPersistence listening;
     private final DraftExamWriter writer;
+    private final WritingService writing;
+
+    @DeleteMapping("/writing/prompts/{resourceId}")
+    public WritingService.Retirement retireWriting(@PathVariable long resourceId,
+                                                    @RequestBody WritingService.RetirementRequest request,
+                                                    java.security.Principal principal) {
+        return writing.retire(resourceId,request,principal.getName());
+    }
+
+    @DeleteMapping("/{skill:reading|listening}/exams/{scope}/{resourceId}")
+    public DraftExamWriter.Retirement retire(@PathVariable String skill, @PathVariable ExamSnapshots.Scope scope,
+                                             @PathVariable long resourceId,
+                                             @RequestBody DraftExamWriter.RetirementRequest request,
+                                             java.security.Principal principal) {
+        return writer.retire(skill,scope,resourceId,request,principal.getName());
+    }
+
+    @PostMapping("/{skill:reading|listening}/exams/{scope}/{resourceId}/publish")
+    public ExamSnapshots.Editor publish(@PathVariable String skill, @PathVariable ExamSnapshots.Scope scope,
+                                        @PathVariable long resourceId, @RequestParam long expectedRevision) {
+        return writer.publish(skill,scope,resourceId,expectedRevision);
+    }
 
     @PutMapping("/{skill:reading|listening}/exams/{scope}/{resourceId}")
     public DraftExamWriter.Result update(@PathVariable String skill, @PathVariable ExamSnapshots.Scope scope,

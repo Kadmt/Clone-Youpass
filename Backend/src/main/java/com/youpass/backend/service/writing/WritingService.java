@@ -22,6 +22,9 @@ import com.youpass.backend.repository.writing.WritingPromptRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.util.*;
 
@@ -39,7 +42,7 @@ public class WritingService {
 
     // lấy toàn bộ các bài writing
     public List<WritingListDto> getAllWritingPrompt() {
-        List<WritingPrompt> writingPrompts = writingPromptRepository.findAll();
+        List<WritingPrompt> writingPrompts = writingPromptRepository.findAvailable();
 
         return writingPrompts.stream().map(prompt -> WritingListDto.builder()
                 .id(prompt.getId())
@@ -52,7 +55,7 @@ public class WritingService {
 
     // làm 1 bài writing (lấy chi tiết đề bài)
     public WritingDetailDto getOneWritingPrompt(Long id) {
-        WritingPrompt writingPrompt = writingPromptRepository.findById(id)
+        WritingPrompt writingPrompt = writingPromptRepository.findAvailableById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Can not find prompt with Id: " + id));
 
         return WritingDetailDto.builder()
@@ -64,8 +67,9 @@ public class WritingService {
     }
 
     // Nộp bài viết và kích hoạt chấm bất đồng bộ
+    @Transactional
     public WritingSubmissionStatusDto submitWritingEssay(Long userId, Long promptId, SubmitWritingRequest request) {
-        WritingPrompt prompt = writingPromptRepository.findById(promptId)
+        WritingPrompt prompt = writingPromptRepository.lockAvailableById(promptId)
                 .orElseThrow(() -> new ResourceNotFoundException("Can not find prompt with Id: " + promptId));
 
         User user = userRepository.findById(userId)
@@ -82,8 +86,12 @@ public class WritingService {
 
         Submission savedSubmission = submissionRepository.save(submission);
 
-        // Kích hoạt tiến trình chấm bài AI ở background thread
-        writingAsyncGradingService.gradeSubmissionAsync(savedSubmission.getId());
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                writingAsyncGradingService.gradeSubmissionAsync(savedSubmission.getId());
+            }
+        });
 
         return WritingSubmissionStatusDto.builder()
                 .submissionId(savedSubmission.getId())
@@ -91,6 +99,19 @@ public class WritingService {
                 .message("Bài viết đã được gửi thành công và đang được AI chấm điểm.")
                 .createdAt(savedSubmission.getCreatedAt())
                 .build();
+    }
+
+    public record RetirementRequest(String correctionReason) {}
+    public record Retirement(long resourceId, String status) {}
+
+    @Transactional
+    public Retirement retire(long id, RetirementRequest request, String admin) {
+        if (request == null || request.correctionReason() == null || request.correctionReason().isBlank())
+            throw new IllegalArgumentException("Cần lý do ngừng sử dụng đề.");
+        int changed = writingPromptRepository.retire(id,admin,request.correctionReason().trim());
+        if (changed == 0 && !writingPromptRepository.existsById(id))
+            throw new ResourceNotFoundException("Không tìm thấy đề Writing: " + id);
+        return new Retirement(id,"RETIRED");
     }
 
     // Xem chi tiết bài nộp và kết quả chấm điểm (dùng cho polling & view review)

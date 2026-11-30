@@ -16,6 +16,11 @@ import java.util.Map;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
+    @ExceptionHandler(com.youpass.backend.service.exam.ExamAttemptException.class)
+    public ResponseEntity<Map<String,Object>> handleAttemptConflict(com.youpass.backend.service.exam.ExamAttemptException ex) {
+        return ResponseEntity.status(409).body(Map.of("status",409,"code",ex.getCode(),"message",ex.getMessage()));
+    }
+
     @ExceptionHandler(com.youpass.backend.service.exam.ExamEditValidationException.class)
     public ResponseEntity<Map<String,Object>> handleExamValidation(com.youpass.backend.service.exam.ExamEditValidationException ex) {
         var issues = ex.getIssues().stream().map(i -> Map.of(

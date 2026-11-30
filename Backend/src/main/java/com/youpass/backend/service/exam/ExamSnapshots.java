@@ -31,12 +31,35 @@ public class ExamSnapshots {
     private record Item(long versionId, String content) {}
 
     public void lockDraftGroup(long id, String skill) {
-        var groups = db.queryForList("select skill_type from test_groups where id=? for update", String.class, id);
-        if (groups.isEmpty()) throw missing(id);
-        if (!skill.equalsIgnoreCase(groups.getFirst())) throw new IllegalArgumentException("Nhóm sai kỹ năng.");
+        if (!skill.equals(lockGroup(id))) throw new IllegalArgumentException("Nhóm sai kỹ năng.");
         var states = db.queryForList("select status from exam_group_versions where group_id=? order by revision desc limit 1",
                 String.class, id);
-        if (states.contains("PUBLISHED")) throw new ExamEditConflict("Chỉ được cập nhật nhóm DRAFT.");
+        if (!states.isEmpty() && !"DRAFT".equals(states.getFirst()))
+            throw new ExamEditConflict("Chỉ được cập nhật nhóm DRAFT.");
+    }
+
+    String lockGroup(long id) {
+        return db.queryForList("select lower(skill_type) from test_groups where id=? for update", String.class, id)
+                .stream().findFirst().orElseThrow(() -> missing(id));
+    }
+
+    void lockItems(String skill, Long groupId, long resourceId) {
+        String predicate = groupId == null ? "id=?" : "test_group_id=?";
+        db.queryForList("select id from " + itemTable(skill) + " where " + predicate + " order by id for update",
+                Long.class, groupId == null ? resourceId : groupId);
+    }
+
+    Long parent(String skill, long resourceId) {
+        var parents = db.queryForList("select test_group_id from " + itemTable(skill) + " where id=?",Long.class,resourceId);
+        if (parents.isEmpty()) throw missing(resourceId);
+        return parents.getFirst();
+    }
+
+    Long lockEditorTarget(String skill, Scope scope, long id) {
+        Long groupId = scope == Scope.GROUP ? Long.valueOf(id) : parent(skill,id);
+        if (groupId != null && !skill.equals(lockGroup(groupId))) throw missing(id);
+        lockItems(skill,groupId,id);
+        return groupId;
     }
 
     public void captureReading(long id) {
@@ -84,11 +107,15 @@ public class ExamSnapshots {
     }
 
     void saveMembership(long groupId, String title, boolean publish, List<Long> versions) {
+        saveMembership(groupId,title,publish ? "PUBLISHED" : "DRAFT",versions);
+    }
+
+    void saveMembership(long groupId, String title, String status, List<Long> versions) {
         long versionId = db.queryForObject("""
                 insert into exam_group_versions(group_id,revision,title,status)
                 select ?,coalesce(max(revision),0)+1,?,? from exam_group_versions where group_id=?
                 returning id
-                """, Long.class, groupId,title,publish ? "PUBLISHED" : "DRAFT",groupId);
+                """, Long.class, groupId,title,status,groupId);
         for (int i=0; i<versions.size(); i++)
             db.update("insert into exam_group_version_items(version_id,position,item_version_id) values (?,?,?)",
                     versionId,i+1,versions.get(i));

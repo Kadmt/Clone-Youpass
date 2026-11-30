@@ -32,6 +32,9 @@ public class Submission {
     @Column(name = "reference_id")
     private Long referenceId;
 
+    @Column(name = "attempt_id")
+    private Long attemptId;
+
     @Column(name = "answer_data", columnDefinition = "TEXT")
     private String answerData;
 

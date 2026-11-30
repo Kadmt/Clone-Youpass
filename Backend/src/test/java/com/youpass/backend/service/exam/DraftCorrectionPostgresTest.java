@@ -160,6 +160,9 @@ class DraftCorrectionPostgresTest extends PostgresIntegrationTest {
                 Integer.class,skill,saved.path("resourceId").asLong()));
         db.update("update exam_group_versions set status='PUBLISHED' where group_id=? and revision=?",saved.path("resourceId").asLong(),saved.path("revision").asLong());
         call("PUT",group,edit(saved),409);
+        var retirement = json.createObjectNode().put("expectedRevision",saved.path("revision").asLong())
+                .put("correctionReason","Retire published group");
+        call("DELETE",group,retirement,409);
     }
 
     @ParameterizedTest @ValueSource(strings={"reading","listening"})
