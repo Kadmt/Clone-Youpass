@@ -7,6 +7,7 @@ import com.youpass.backend.exception.system.TaskRejectException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import java.time.LocalDateTime;
@@ -15,6 +16,10 @@ import java.util.Map;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+    @ExceptionHandler(com.youpass.backend.service.vocabulary.VocabularyTutor.Unavailable.class)
+    public ResponseEntity<Map<String,Object>> tutorUnavailable(RuntimeException ex) {
+        return ResponseEntity.status(503).body(Map.of("code","VOCABULARY_UNAVAILABLE","message",ex.getMessage()));
+    }
 
     @ExceptionHandler(com.youpass.backend.service.exam.ExamAttemptException.class)
     public ResponseEntity<Map<String,Object>> handleAttemptConflict(com.youpass.backend.service.exam.ExamAttemptException ex) {
@@ -40,6 +45,11 @@ public class GlobalExceptionHandler {
             org.springframework.web.method.annotation.MethodArgumentTypeMismatchException.class})
     public ResponseEntity<Map<String, Object>> handleInvalidRequest(Exception ex) {
         return ResponseEntity.badRequest().body(Map.of("status", 400, "message", "Nội dung request không hợp lệ."));
+    }
+
+    @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
+    public ResponseEntity<Map<String,Object>> handleUnsupportedMediaType(HttpMediaTypeNotSupportedException ex) {
+        return ResponseEntity.status(415).body(Map.of("status",415,"message","Content-Type không được hỗ trợ."));
     }
 
     @ExceptionHandler(com.youpass.backend.exception.business.UploadValidationException.class)
