@@ -22,6 +22,15 @@ public class ScoringService {
 
     public record GradeResult(int correctCount, List<QuestionResultDto> results) {}
 
+    private boolean isAccepted(GradableQuestion question, String answer) {
+        if (answer == null || answer.isBlank()) return false;
+        String submitted = answer.trim();
+        String primary = question.getCorrectAnswer();
+        if (primary != null && submitted.equalsIgnoreCase(primary.trim())) return true;
+        return question.alternativeAnswerKeys().stream()
+                .anyMatch(key -> submitted.equalsIgnoreCase(key.trim()));
+    }
+
     // 1. Chấm điểm khi nộp bài: tính số câu đúng & sinh danh sách QuestionResultDto (gọn nhẹ)
     public <T extends GradableQuestion> GradeResult gradeSubmission(List<T> questions, Map<Long, String> userAnswers) {
         int correctCount = 0;
@@ -31,9 +40,7 @@ public class ScoringService {
 
         for (T q : safeQuestions) {
             String userAnswer = safeAnswers.get(q.getId());
-            boolean isCorrect = userAnswer != null
-                    && q.getCorrectAnswer() != null
-                    && userAnswer.trim().equalsIgnoreCase(q.getCorrectAnswer().trim());
+            boolean isCorrect = isAccepted(q, userAnswer);
 
             if (isCorrect) {
                 correctCount++;
@@ -59,9 +66,7 @@ public class ScoringService {
 
         for (T q : safeQuestions) {
             String userAnswer = safeAnswers.get(q.getId());
-            boolean isCorrect = userAnswer != null
-                    && q.getCorrectAnswer() != null
-                    && userAnswer.trim().equalsIgnoreCase(q.getCorrectAnswer().trim());
+            boolean isCorrect = isAccepted(q, userAnswer);
 
             results.add(QuestionReviewDetailDto.builder()
                     .questionId(q.getId())
