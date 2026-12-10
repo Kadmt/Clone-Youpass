@@ -9,3 +9,28 @@ out/
 # OS Files
 Thumbs.db
 .DS_Store
+.technical-debt/
+.docs/
+
+# Markdown documents throughout the project
+*.md
+
+# Internal documents
+/docs/
+/Backend/technical-debt/
+/Frontend/docs/
+/Frontend/designs/
+
+# Local AI tooling
+/Frontend/skills/
+/Frontend/.skills/
+/kilo.json
+
+# Environment files and private credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx

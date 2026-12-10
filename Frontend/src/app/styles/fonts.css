@@ -1,0 +1,15 @@
+@font-face {
+  font-family: 'Youpass Sans';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('/fonts/youpass-sans.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Youpass Serif';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('/fonts/youpass-serif.woff2') format('woff2');
+}

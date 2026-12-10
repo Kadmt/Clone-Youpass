@@ -1,0 +1,28 @@
+node_modules/
+dist/
+*.local
+*.tsbuildinfo
+
+.env
+.env.*
+!.env.example
+
+# Internal documentation and design artifacts
+*.md
+/docs/
+/designs/
+/skills/
+/.skills/
+
+# Local interface references and storyboard tooling
+/storyboard/
+/STORYBOARD.html
+/scripts/build-storyboard.mjs
+
+# Local private files
+/private/
+/secrets/
+*.pem
+*.key
+*.p12
+*.pfx
