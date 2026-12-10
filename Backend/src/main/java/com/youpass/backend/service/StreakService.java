@@ -22,6 +22,21 @@ public class StreakService {
     }
 
     public record Summary(int currentStreak, int longestStreak, LocalDate lastActivityDate, boolean activeToday) {}
+    public record Calendar(LocalDate startDate,LocalDate today,String timeZone,int currentStreak,
+                           int activeDayCount,List<LocalDate> activeDays) {}
+
+    @Transactional(readOnly=true)
+    public Calendar calendar(long userId) {
+        LocalDate today = LocalDate.now(VIETNAM);
+        LocalDate start = today.with(java.time.DayOfWeek.MONDAY).minusWeeks(11);
+        var days = submissions.findStreakDays(userId,legacyZone);
+        var active = days.stream().filter(d -> !d.isBefore(start) && !d.isAfter(today)).toList();
+        return new Calendar(start,today,VIETNAM.getId(),summarize(days,today).currentStreak(),active.size(),active);
+    }
+
+    public List<SubmissionRepository.DayEvent> events(long userId,LocalDate day) {
+        return submissions.dayEvents(userId,legacyZone,day);
+    }
 
     @Transactional(readOnly = true)
     public Summary get(long userId) {

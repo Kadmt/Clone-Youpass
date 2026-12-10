@@ -89,6 +89,22 @@ class StreakPostgresTest extends PostgresIntegrationTest {
                 """,Integer.class,learner));
     }
 
+    @Test void completedReviewAloneCreatesOneLearningDayAndContributesToStreak() throws Exception {
+        long learner = user("cards-only");
+        var day = LocalDate.now(VIETNAM);
+        var noon = day.atTime(12,0).atZone(VIETNAM).toOffsetDateTime();
+        db.update("""
+                insert into vocabulary_review_sessions(id,user_id,card_ids,saved_ids,completed_at)
+                values (?,?,array[1,2]::bigint[],array[]::bigint[],?)
+                """,java.util.UUID.randomUUID(),learner,noon);
+        db.update("insert into vocabulary_review_sessions(id,user_id,card_ids) values (?,?,array[1]::bigint[])",
+                java.util.UUID.randomUUID(),learner);
+        assertTrue(summary(learner).get("activeToday").asBoolean());
+        assertEquals(1,summary(learner).get("currentStreak").asInt());
+        received(learner,"writing","PROCESSING",day,LocalTime.NOON);
+        assertEquals(1,summary(learner).get("currentStreak").asInt());
+    }
+
     private long user(String name) {
         return db.queryForObject("""
                 insert into users(email,user_name,password_hash,created_at) values (?,?, 'unused',now()) returning id
