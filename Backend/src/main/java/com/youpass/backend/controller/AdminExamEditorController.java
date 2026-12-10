@@ -1,6 +1,7 @@
 package com.youpass.backend.controller;
 
 import com.youpass.backend.service.exam.ExamSnapshots;
+import com.youpass.backend.service.exam.AdminCatalog;
 import com.youpass.backend.service.exam.DraftExamWriter;
 import com.youpass.backend.service.listening.ListeningExamPersistence;
 import com.youpass.backend.service.writing.WritingService;
@@ -16,10 +17,19 @@ import java.util.Map;
 @PreAuthorize("hasRole('ADMIN')")
 @RequiredArgsConstructor
 public class AdminExamEditorController {
+    private final AdminCatalog catalog;
     private final ExamSnapshots snapshots;
     private final ListeningExamPersistence listening;
     private final DraftExamWriter writer;
     private final WritingService writing;
+
+    @GetMapping("/exams")
+    public AdminCatalog.Page list(
+            @RequestParam(defaultValue="") String q, @RequestParam(defaultValue="") String skill,
+            @RequestParam(defaultValue="") String scope, @RequestParam(defaultValue="") String status,
+            @RequestParam(defaultValue="0") int page, @RequestParam(defaultValue="20") int size) {
+        return catalog.list(q,skill,scope,status,page,size);
+    }
 
     @DeleteMapping("/writing/prompts/{resourceId}")
     public WritingService.Retirement retireWriting(@PathVariable long resourceId,
