@@ -56,7 +56,7 @@ class ExamCorrectionImpact {
                 """,groupIds);
         return db.update("""
                 with affected as (
-                    select a.id from exam_attempts a where a.status='IN_PROGRESS' and (
+                    select a.id from exam_attempts a where a.status='IN_PROGRESS' and (a.deadline_at is null or a.deadline_at > clock_timestamp()) and (
                         a.group_version_id in (select value::bigint from jsonb_array_elements_text(cast(? as jsonb)))
                         or a.id in (select attempt_id from exam_attempt_items where item_version_id in (
                             select value::bigint from jsonb_array_elements_text(cast(? as jsonb))))

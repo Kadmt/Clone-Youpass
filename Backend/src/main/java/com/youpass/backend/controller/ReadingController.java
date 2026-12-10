@@ -61,7 +61,7 @@ public class ReadingController {
     @GetMapping("/auth/test-groups/{testGroupId}/passages")
     public ResponseEntity<ReadingTestGroupDetailDto> getTestGroupPassages(@PathVariable Long testGroupId) {
         var group = attempts.currentFull("reading",testGroupId);
-        return ResponseEntity.ok(ReadingTestGroupDetailDto.builder().testGroupId(testGroupId).title(group.title())
+        return ResponseEntity.ok(ReadingTestGroupDetailDto.builder().testGroupId(testGroupId).title(group.title()).mockTimeLimitSeconds(group.mockTimeLimitSeconds())
                 .passages(group.items().stream().map(this::passage).toList()).build());
     }
 

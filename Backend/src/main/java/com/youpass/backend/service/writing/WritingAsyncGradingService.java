@@ -6,17 +6,15 @@ import com.youpass.backend.dto.response.writing.WritingFeedbackJsonPayload;
 import com.youpass.backend.entity.Submission;
 import com.youpass.backend.entity.WritingFeedback;
 import com.youpass.backend.entity.WritingPrompt;
-import com.youpass.backend.enums.SubmissionStatus;
 import com.youpass.backend.repository.SubmissionRepository;
-import com.youpass.backend.repository.writing.WritingFeedBackRepository;
 import com.youpass.backend.repository.writing.WritingPromptRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.scheduling.annotation.Async;
+
 import org.springframework.stereotype.Service;
 
 
-// tách service riêng với Writing Service để tránh Self-call Trap --> tránh @Async bị vô hiệu hóa
+
 @Service
 @RequiredArgsConstructor
 @Slf4j
@@ -24,12 +22,12 @@ public class WritingAsyncGradingService {
 
     private final SubmissionRepository submissionRepository;
     private final WritingPromptRepository writingPromptRepository;
-    private final WritingFeedBackRepository writingFeedBackRepository;
+    private final WritingGradingQueue queue;
     private final WritingAiService writingAiService;
     private final ObjectMapper objectMapper;
 
-    @Async("aiGradingExecutor")
-    public void gradeSubmissionAsync(Long submissionId) {
+    public void grade(WritingGradingQueue.Claim claim) {
+        long submissionId = claim.submissionId();
         log.info("Bắt đầu tiến trình chấm bài ngầm cho submission ID: {}", submissionId);
 
         Submission submission = submissionRepository.findById(submissionId).orElse(null);
@@ -38,13 +36,12 @@ public class WritingAsyncGradingService {
             return;
         }
 
+        WritingFeedback feedback;
         try {
             WritingPrompt prompt = writingPromptRepository.findById(submission.getReferenceId()).orElse(null);
             if (prompt == null) {
                 log.error("Không tìm thấy đề bài WritingPrompt ID: {} cho submission: {}", submission.getReferenceId(), submissionId);
-                submission.setStatus(SubmissionStatus.FAILED);
-                submissionRepository.save(submission);
-                return;
+                throw new IllegalStateException("Thiếu đề bài Writing.");
             }
 
             // Gọi gemini chấm bài
@@ -70,9 +67,7 @@ public class WritingAsyncGradingService {
 
             String errorsJson = objectMapper.writeValueAsString(payload);
 
-            // Tìm feedback cũ nếu có (re-grade) hoặc tạo mới
-            WritingFeedback feedback = writingFeedBackRepository.findBySubmissionId(submissionId)
-                    .orElseGet(WritingFeedback::new);
+            feedback = new WritingFeedback();
 
             feedback.setSubmission(submission);
             feedback.setTaskResponseScore(evaluation.getTaskResponseScore());
@@ -82,25 +77,14 @@ public class WritingAsyncGradingService {
             feedback.setOverallBand(evaluation.getOverallBand());
             feedback.setErrorsJson(errorsJson);
 
-            writingFeedBackRepository.save(feedback);
 
-            // Cập nhật trạng thái và điểm tổng cho Submission
-            if (evaluation.getOverallBand() != null) {
-                submission.setScore((int) Math.round(evaluation.getOverallBand() * 10));
-            }
-            submission.setStatus(SubmissionStatus.COMPLETED);
-            submissionRepository.save(submission);
-
-            log.info("Chấm bài hoàn tất thành công cho submission ID: {}. Overall band: {}", submissionId, evaluation.getOverallBand());
         } catch (Exception e) {
             log.error("Lỗi xảy ra trong quá trình chấm bài bất đồng bộ cho submission ID {}: {}", submissionId, e.getMessage(), e);
-            try {
-                submission.setStatus(SubmissionStatus.FAILED);
-                submissionRepository.save(submission);
-            } catch (Exception dbEx) {
-                log.error("Không thể cập nhật trạng thái FAILED cho submission ID {}: {}", submissionId, dbEx.getMessage());
-            }
+            if (!Thread.currentThread().isInterrupted()) queue.fail(claim);
+            return;
         }
+        // A database failure here leaves the durable job eligible for recovery after lease expiry.
+        queue.complete(claim,feedback);
     }
 
     private Double calculateOverallBand(

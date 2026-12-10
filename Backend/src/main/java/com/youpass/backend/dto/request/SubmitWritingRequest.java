@@ -19,5 +19,9 @@ public class SubmitWritingRequest {
     @Size(min = 30, message = "Bài viết phải có ít nhất 30 ký tự")
     private String answer;
 
+    /** Elapsed seconds since the local task draft started. */
+    @jakarta.validation.constraints.PositiveOrZero
     private Integer duration;
+
+    private java.util.UUID requestId;
 }

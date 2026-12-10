@@ -53,8 +53,9 @@ public class ListeningController {
     }
 
     @GetMapping("/auth/submissions")
-    public ResponseEntity<List<SubmissionHistoryDto>> getSubmissionList(@AuthenticationPrincipal CustomUserDetails user) {
-        return ResponseEntity.ok(submissions.getAllSubmissions(user.getId(),"listening"));
+    public ResponseEntity<List<SubmissionHistoryDto>> getSubmissionList(@AuthenticationPrincipal CustomUserDetails user,
+            @RequestParam(required=false) Long cursor) {
+        return SubmissionController.historyResponse(submissions.history(user.getId(),"listening",cursor));
     }
 
     @GetMapping("/auth/submissions/{id}")
@@ -71,7 +72,7 @@ public class ListeningController {
     @GetMapping("/auth/test-groups/{testGroupId}/tracks")
     public ResponseEntity<ListeningTestGroupDetailDto> getOneListeningFullTestDetail(@PathVariable Long testGroupId) {
         var group = attempts.currentFull("listening",testGroupId);
-        return ResponseEntity.ok(ListeningTestGroupDetailDto.builder().testGroupId(testGroupId).title(group.title())
+        return ResponseEntity.ok(ListeningTestGroupDetailDto.builder().testGroupId(testGroupId).title(group.title()).mockTimeLimitSeconds(group.mockTimeLimitSeconds())
                 .tracks(group.items().stream().map(this::track).toList()).build());
     }
 

@@ -2,7 +2,6 @@ package com.youpass.backend.service.writing;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.youpass.backend.dto.request.SubmitWritingRequest;
-import com.youpass.backend.dto.response.writing.SubmissionWritingListDto;
 import com.youpass.backend.dto.response.writing.WritingDetailDto;
 import com.youpass.backend.dto.response.writing.WritingFeedbackDetailDto;
 import com.youpass.backend.dto.response.writing.WritingFeedbackJsonPayload;
@@ -23,8 +22,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionSynchronization;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.jdbc.core.JdbcTemplate;
+import com.youpass.backend.service.exam.ExamAttemptException;
 
 import java.util.*;
 
@@ -37,7 +36,7 @@ public class WritingService {
     private final WritingFeedBackRepository writingFeedBackRepository;
     private final SubmissionRepository submissionRepository;
     private final UserRepository userRepository;
-    private final WritingAsyncGradingService writingAsyncGradingService;
+    private final JdbcTemplate db;
     private final ObjectMapper objectMapper;
 
     // lấy toàn bộ các bài writing
@@ -69,6 +68,21 @@ public class WritingService {
     // Nộp bài viết và kích hoạt chấm bất đồng bộ
     @Transactional
     public WritingSubmissionStatusDto submitWritingEssay(Long userId, Long promptId, SubmitWritingRequest request) {
+        UUID key = request.getRequestId();
+        if (key != null) {
+            // Serialize only retries of this user's logical submission, including across server instances.
+            db.queryForList("select pg_advisory_xact_lock(hashtextextended(?,0))",userId + "/" + key);
+            var previous = db.queryForList(
+                    "select submission_id from writing_submit_requests where user_id=? and request_id=?",
+                    Long.class,userId,key);
+            if (!previous.isEmpty()) {
+                Submission saved = submissionRepository.findById(previous.getFirst()).orElseThrow();
+                if (!promptId.equals(saved.getReferenceId()) || !request.getAnswer().equals(saved.getAnswerData())
+                        || !Objects.equals(request.getDuration(),saved.getDuration()))
+                    throw new ExamAttemptException("WRITING_REQUEST_CONFLICT","Mã nộp bài đã gắn với nội dung khác.");
+                return status(saved);
+            }
+        }
         WritingPrompt prompt = writingPromptRepository.lockAvailableById(promptId)
                 .orElseThrow(() -> new ResourceNotFoundException("Can not find prompt with Id: " + promptId));
 
@@ -86,19 +100,44 @@ public class WritingService {
 
         Submission savedSubmission = submissionRepository.save(submission);
 
-        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-            @Override
-            public void afterCommit() {
-                writingAsyncGradingService.gradeSubmissionAsync(savedSubmission.getId());
-            }
-        });
+        if (key != null)
+            db.update("insert into writing_submit_requests(user_id,request_id,submission_id) values (?,?,?)",
+                    userId,key,savedSubmission.getId());
+        enqueue(savedSubmission.getId());
+        return status(savedSubmission);
+    }
 
-        return WritingSubmissionStatusDto.builder()
-                .submissionId(savedSubmission.getId())
-                .status(savedSubmission.getStatus())
-                .message("Bài viết đã được gửi thành công và đang được AI chấm điểm.")
-                .createdAt(savedSubmission.getCreatedAt())
-                .build();
+    private void enqueue(long id) {
+        db.update("insert into writing_grading_jobs(submission_id) values (?)",id);
+    }
+
+    @Transactional
+    public WritingSubmissionStatusDto retry(long userId,long id,UUID key) {
+        if (key == null) throw new IllegalArgumentException("Cần requestId để thử chấm lại.");
+        var owned = db.queryForList("""
+                select id from submissions where id=? and user_id=? and skill_type='writing' for update
+                """,Long.class,id,userId);
+        if (owned.isEmpty()) throw new ResourceNotFoundException("Không tìm thấy bài Writing.");
+        Submission submission = submissionRepository.findById(id).orElseThrow();
+        int first = db.update("""
+                insert into writing_retry_requests(submission_id,request_id) values (?,?)
+                on conflict do nothing
+                """,id,key);
+        if (first == 1 && submission.getStatus() == SubmissionStatus.FAILED) {
+            submission.setStatus(SubmissionStatus.PROCESSING);
+            enqueue(id);
+        }
+        return status(submission);
+    }
+
+    private WritingSubmissionStatusDto status(Submission submission) {
+        String message = switch (submission.getStatus()) {
+            case PROCESSING -> "Bài viết đang chờ hoặc đang được chấm.";
+            case COMPLETED -> "Bài viết đã được chấm.";
+            default -> "Chấm bài thất bại.";
+        };
+        return WritingSubmissionStatusDto.builder().submissionId(submission.getId()).status(submission.getStatus())
+                .message(message).createdAt(submission.getCreatedAt()).build();
     }
 
     public record RetirementRequest(String correctionReason) {}
@@ -164,50 +203,5 @@ public class WritingService {
         }
 
         return builder.build();
-    }
-
-    // lấy lịch sử của tất cả các bài writing
-    public List<SubmissionWritingListDto> getAllWritingSubmission(Long userId) {
-        List<Submission> allWritingSubmission = submissionRepository.findByUserIdAndSkillType(userId, "writing");
-        if (allWritingSubmission.isEmpty()) {
-            return Collections.emptyList();
-        }
-
-        List<Long> referenceIds = allWritingSubmission.stream()
-                .map(Submission::getReferenceId)
-                .distinct()  // tránh lặp
-                .toList();
-
-        List<Long> submissionIds = allWritingSubmission.stream()
-                .map(Submission::getId)
-                .toList();
-
-        List<WritingPrompt> writingList = writingPromptRepository.findAllById(referenceIds);
-
-        Map<Long, WritingPrompt> promptWithId = new HashMap<>();
-        for (WritingPrompt wp : writingList) {
-            promptWithId.put(wp.getId(), wp);
-        }
-
-        List<WritingFeedback> feedbackList = writingFeedBackRepository.findAllBySubmissionIdIn(submissionIds);
-        Map<Long, WritingFeedback> feedbackWithSubId = new HashMap<>();
-        for (WritingFeedback fb : feedbackList) {
-            feedbackWithSubId.put(fb.getSubmission().getId(), fb);
-        }
-
-        return allWritingSubmission.stream().map(s -> {
-            WritingPrompt wp = promptWithId.get(s.getReferenceId());
-            WritingFeedback fb = feedbackWithSubId.get(s.getId());
-            return SubmissionWritingListDto.builder()
-                    .id(s.getId())
-                    .taskNumber(wp != null ? wp.getTaskNumber() : null)
-                    .taskType(wp != null ? wp.getType() : null)
-                    .score(fb != null ? fb.getOverallBand() : null)
-                    .status(s.getStatus())
-                    .title(wp != null ? wp.getTitle() : null)
-                    .duration(s.getDuration())
-                    .createdAt(s.getCreatedAt())
-                    .build();
-        }).toList();
     }
 }

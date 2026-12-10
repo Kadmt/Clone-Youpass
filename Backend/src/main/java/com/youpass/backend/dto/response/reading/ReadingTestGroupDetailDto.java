@@ -10,5 +10,6 @@ import java.util.List;
 public class ReadingTestGroupDetailDto {
     private Long testGroupId;
     private String title;
+    private Integer mockTimeLimitSeconds;
     private List<PassageDetailDto> passages;
 }

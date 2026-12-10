@@ -9,7 +9,7 @@ import com.youpass.backend.entity.WritingPrompt;
 import com.youpass.backend.enums.SubmissionStatus;
 import com.youpass.backend.enums.WritingTaskNumber;
 import com.youpass.backend.repository.SubmissionRepository;
-import com.youpass.backend.repository.writing.WritingFeedBackRepository;
+import com.youpass.backend.service.writing.WritingGradingQueue;
 import com.youpass.backend.repository.writing.WritingPromptRepository;
 import com.youpass.backend.service.writing.WritingAiService;
 import com.youpass.backend.service.writing.WritingAsyncGradingService;
@@ -40,7 +40,8 @@ class WritingAsyncGradingServiceTest {
     private WritingPromptRepository writingPromptRepository;
 
     @Mock
-    private WritingFeedBackRepository writingFeedBackRepository;
+    private WritingGradingQueue queue;
+    private final WritingGradingQueue.Claim claim = new WritingGradingQueue.Claim(1L,java.util.UUID.randomUUID());
 
     @Mock
     private WritingAiService googleAiService;
@@ -72,7 +73,7 @@ class WritingAsyncGradingServiceTest {
     void gradeSubmissionAsync_Success() throws IOException {
         when(submissionRepository.findById(1L)).thenReturn(Optional.of(submission));
         when(writingPromptRepository.findById(10L)).thenReturn(Optional.of(prompt));
-        when(writingFeedBackRepository.findBySubmissionId(1L)).thenReturn(Optional.empty());
+
 
         WritingEvaluationResult result = WritingEvaluationResult.builder()
                 .taskResponseScore(7.0)
@@ -90,22 +91,17 @@ class WritingAsyncGradingServiceTest {
 
         when(googleAiService.evaluateWriting(prompt, submission.getAnswerData())).thenReturn(result);
 
-        writingAsyncGradingService.gradeSubmissionAsync(1L);
+        writingAsyncGradingService.grade(claim);
 
         // Verify feedback saved
         ArgumentCaptor<WritingFeedback> feedbackCaptor = ArgumentCaptor.forClass(WritingFeedback.class);
-        verify(writingFeedBackRepository).save(feedbackCaptor.capture());
+        verify(queue).complete(eq(claim),feedbackCaptor.capture());
         WritingFeedback savedFeedback = feedbackCaptor.getValue();
         assertEquals(7.0, savedFeedback.getTaskResponseScore());
         assertEquals(6.5, savedFeedback.getOverallBand());
         assertNotNull(savedFeedback.getErrorsJson());
 
-        // Verify submission completed
-        ArgumentCaptor<Submission> submissionCaptor = ArgumentCaptor.forClass(Submission.class);
-        verify(submissionRepository).save(submissionCaptor.capture());
-        Submission savedSubmission = submissionCaptor.getValue();
-        assertEquals(SubmissionStatus.COMPLETED, savedSubmission.getStatus());
-        assertEquals(65, savedSubmission.getScore());
+        assertEquals(submission,savedFeedback.getSubmission());
     }
 
     @Test
@@ -114,10 +110,8 @@ class WritingAsyncGradingServiceTest {
         when(writingPromptRepository.findById(10L)).thenReturn(Optional.of(prompt));
         when(googleAiService.evaluateWriting(any(), any())).thenThrow(new RuntimeException("API Connection timeout"));
 
-        writingAsyncGradingService.gradeSubmissionAsync(1L);
+        writingAsyncGradingService.grade(claim);
 
-        ArgumentCaptor<Submission> submissionCaptor = ArgumentCaptor.forClass(Submission.class);
-        verify(submissionRepository).save(submissionCaptor.capture());
-        assertEquals(SubmissionStatus.FAILED, submissionCaptor.getValue().getStatus());
+        verify(queue).fail(claim);
     }
 }
