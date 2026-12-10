@@ -8,12 +8,12 @@ import com.youpass.backend.exception.system.EmailAlreadyExistException;
 import com.youpass.backend.exception.system.InvalidCredentialException;
 import com.youpass.backend.repository.UserRepository;
 import com.youpass.backend.security.JwtService;
-import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import java.time.Instant;
+import java.util.Optional;
 
 
 @Service
@@ -23,9 +23,12 @@ public class AuthService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    private final RefreshSessionService sessions;
+
+    public record Session(AuthResponse response, String refreshToken, Instant expiresAt) {}
 
     @Transactional
-    public AuthResponse register(RegisterRequest request) {
+    public Session register(RegisterRequest request, String previousToken) {
         if (userRepository.findByEmail(request.getEmail()).isPresent()) {
             throw new EmailAlreadyExistException("Email already registered: " + request.getEmail());
         }
@@ -36,7 +39,7 @@ public class AuthService {
         user.setRole("USER");
         userRepository.save(user);
 
-        return buildAuthResponse(user);
+        return buildSession(user,sessions.open(user.getId(),previousToken));
     }
 
     private AuthResponse buildAuthResponse(User user) {
@@ -51,14 +54,29 @@ public class AuthService {
 
     }
 
-    public AuthResponse login(LoginRequest request) {
+    @Transactional
+    public Session login(LoginRequest request, String previousToken) {
         User user = userRepository.findByEmail(request.getEmail()).orElseThrow(() -> new InvalidCredentialException("Invalid email or password"));
 
         if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
             throw new InvalidCredentialException("Invalid email or password");
         }
 
-        return buildAuthResponse(user);
+        return buildSession(user,sessions.open(user.getId(),previousToken));
 
+    }
+
+    @Transactional
+    public Optional<Session> refresh(String token) {
+        return sessions.rotate(token).flatMap(grant -> userRepository.findById(grant.userId())
+                .map(user -> buildSession(user,grant)));
+    }
+
+    public void logout(String token) {
+        sessions.revoke(token);
+    }
+
+    private Session buildSession(User user, RefreshSessionService.Grant grant) {
+        return new Session(buildAuthResponse(user),grant.token(),grant.expiresAt());
     }
 }

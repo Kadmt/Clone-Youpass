@@ -11,6 +11,7 @@ import io.jsonwebtoken.Jwts;
 import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
 import java.util.Date;
+import java.util.UUID;
 
 
 @Service
@@ -30,12 +31,14 @@ public class JwtService {
 
     // Generate token
     public String generateToken(Long userId, String email, String role) {
+        long issuedAt = System.currentTimeMillis();
         return Jwts.builder()
+                .id(UUID.randomUUID().toString())
                 .subject(email)
                 .claim("userId", userId)
                 .claim("role", role)
-                .issuedAt(new Date())
-                .expiration(new Date(System.currentTimeMillis() + accessExpiration))
+                .issuedAt(new Date(issuedAt))
+                .expiration(new Date(issuedAt + accessExpiration))
                 .signWith(getSigningKey())
                 .compact();
     }
