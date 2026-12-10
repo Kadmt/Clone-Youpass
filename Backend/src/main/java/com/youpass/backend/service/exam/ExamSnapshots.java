@@ -95,7 +95,14 @@ public class ExamSnapshots {
                 """.formatted(activeFilter), (rs,n) -> new Item(rs.getLong(1), rs.getString(2)), skill, groupId, groupId);
         var tree = content(skill,title,items);
         boolean publish = classifyLegacy && !hasErrors(validation.validate(skill,true,tree));
-        saveMembership(groupId,title,publish,items.stream().map(Item::versionId).toList());
+        insertMembership(groupId,title,publish ? "PUBLISHED" : "DRAFT",items.stream().map(Item::versionId).toList(),classifyLegacy);
+    }
+
+    public void setLatestMockLimit(long groupId,Integer seconds) {
+        db.update("""
+                update exam_group_versions set mock_time_limit_seconds=? where id=(
+                    select id from exam_group_versions where group_id=? order by revision desc limit 1)
+                """,seconds,groupId);
     }
 
     static String itemTable(String skill) {
@@ -111,11 +118,19 @@ public class ExamSnapshots {
     }
 
     void saveMembership(long groupId, String title, String status, List<Long> versions) {
+        insertMembership(groupId,title,status,versions,false);
+    }
+
+    private void insertMembership(long groupId,String title,String status,List<Long> versions,boolean initialMigration) {
         long versionId = db.queryForObject("""
                 insert into exam_group_versions(group_id,revision,title,status)
                 select ?,coalesce(max(revision),0)+1,?,? from exam_group_versions where group_id=?
                 returning id
                 """, Long.class, groupId,title,status,groupId);
+        if (!initialMigration) db.update("""
+                update exam_group_versions v set mock_time_limit_seconds=p.mock_time_limit_seconds
+                from exam_group_versions p where v.id=? and p.group_id=v.group_id and p.revision=v.revision-1
+                """,versionId);
         for (int i=0; i<versions.size(); i++)
             db.update("insert into exam_group_version_items(version_id,position,item_version_id) values (?,?,?)",
                     versionId,i+1,versions.get(i));
@@ -142,6 +157,10 @@ public class ExamSnapshots {
                 """,(rs,n) -> new Item(rs.getLong(1),rs.getString(2)),snap.versionId())
                 : List.of(new Item(snap.versionId(),snap.item()));
         var tree = content(skill,snap.title(),items);
+        if (full && skill.equals("listening")) {
+            Integer limit = db.queryForObject("select mock_time_limit_seconds from exam_group_versions where id=?",Integer.class,snap.versionId());
+            tree.put("mockTimeLimitSeconds",limit);
+        }
         return new Editor(scope,id,snap.groupId(),snap.revision(),snap.status(),
                 json.convertValue(tree,new TypeReference<>() {}),validation.validate(skill,full,tree));
     }

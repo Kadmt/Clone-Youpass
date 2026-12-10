@@ -51,6 +51,8 @@ public class DraftExamWriter {
 
         ObjectNode source = json.valueToTree(current.content());
         ObjectNode input = json.valueToTree(request.content());
+        if (source.has("mockTimeLimitSeconds") && !input.has("mockTimeLimitSeconds"))
+            input.set("mockTimeLimitSeconds",source.get("mockTimeLimitSeconds"));
         if (source.equals(input)) return new Result(current,0);
         trees.prepare(skill,scope,input,source);
         String field = skill.equals("reading") ? "passages" : "tracks";
@@ -108,6 +110,10 @@ public class DraftExamWriter {
             String title = input.path("examTitle").asText();
             db.update("update test_groups set title=? where id=?",title,groupId);
             saveGroup(groupId,title,publishedGroup,membership);
+            if (input.has("mockTimeLimitSeconds")) {
+                var limit = input.get("mockTimeLimitSeconds");
+                snapshots.setLatestMockLimit(groupId,limit.isNull() ? null : limit.intValue());
+            }
         } else if (groupId != null) {
             // Preserve the current GROUP order, substituting only the edited item's version.
             List<Long> versions = db.query("""

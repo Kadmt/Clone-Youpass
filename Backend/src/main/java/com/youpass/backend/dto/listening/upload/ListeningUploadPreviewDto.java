@@ -14,6 +14,7 @@ public class ListeningUploadPreviewDto {
     private String testTitle;
     private Boolean isSinglePart;
     private Long targetTestGroupId;
+    private Integer mockTimeLimitSeconds;
     private Integer totalQuestions;
     private Integer validCount;
     private Integer warningCount;

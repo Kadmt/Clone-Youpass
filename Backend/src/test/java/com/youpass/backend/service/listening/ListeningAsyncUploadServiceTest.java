@@ -15,7 +15,7 @@ class ListeningAsyncUploadServiceTest {
         var parser = mock(ListeningAiParserService.class);
         var service = new ListeningAsyncUploadService(progress, extractor, parser, new ObjectMapper(), new ListeningValidationService());
         when(extractor.extractText(any(java.io.InputStream.class), anyString(), nullable(String.class))).thenReturn("Document");
-        service.processUploadTaskAsync("id", "test.docx", null, new byte[]{1}, "Title", 1L);
+        service.processUploadTaskAsync("id", "test.docx", null, new byte[]{1}, "Title", 1L, 2400);
         var json = org.mockito.ArgumentCaptor.forClass(String.class);
         verify(progress).completeTask(eq("id"), json.capture());
         assertTrue(json.getValue().contains("COLLECTION_EMPTY"));
@@ -28,7 +28,7 @@ class ListeningAsyncUploadServiceTest {
         var service = new ListeningAsyncUploadService(progress, extractor, parser, new ObjectMapper(), new ListeningValidationService());
         when(extractor.extractText(any(java.io.InputStream.class), anyString(), nullable(String.class))).thenReturn("Document");
         when(parser.parseDocument("Document")).thenReturn(ListeningUploadPreviewDto.builder().testTitle("Original").build());
-        service.processUploadTaskAsync("id", "test.docx", null, new byte[]{1}, null, null);
+        service.processUploadTaskAsync("id", "test.docx", null, new byte[]{1}, null, null, null);
         var json = org.mockito.ArgumentCaptor.forClass(String.class);
         verify(progress).completeTask(eq("id"), json.capture());
         assertTrue(json.getValue().contains("Original"));
@@ -41,7 +41,7 @@ class ListeningAsyncUploadServiceTest {
         var parser = mock(ListeningAiParserService.class);
         var service = new ListeningAsyncUploadService(progress, extractor, parser, new ObjectMapper(), new ListeningValidationService());
         when(extractor.extractText(any(java.io.InputStream.class), anyString(), nullable(String.class))).thenReturn(" ");
-        service.processUploadTaskAsync("id", "test.docx", null, new byte[]{1}, "", null);
+        service.processUploadTaskAsync("id", "test.docx", null, new byte[]{1}, "", null, null);
         verify(progress).failTask(eq("id"), anyString());
         verifyNoInteractions(parser);
         verify(progress, never()).completeTask(anyString(), anyString());
@@ -52,7 +52,7 @@ class ListeningAsyncUploadServiceTest {
         var extractor = mock(DocumentExtractionManager.class);
         var parser = mock(ListeningAiParserService.class);
         var service = new ListeningAsyncUploadService(progress, extractor, parser, new ObjectMapper(), new ListeningValidationService());
-        service.processUploadTaskAsync("id", "test.docx", null, new byte[]{1}, null, null);
+        service.processUploadTaskAsync("id", "test.docx", null, new byte[]{1}, null, null, null);
         verify(progress).failTask("id", "progress failure");
         verifyNoInteractions(extractor, parser);
     }

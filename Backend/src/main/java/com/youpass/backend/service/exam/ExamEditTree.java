@@ -15,6 +15,8 @@ public class ExamEditTree {
 
     public void prepare(String skill, ExamSnapshots.Scope scope, ObjectNode input, ObjectNode current) {
         String field = skill.equals("reading") ? "passages" : "tracks";
+        if (input.has("mockTimeLimitSeconds") && (scope != ExamSnapshots.Scope.GROUP || !skill.equals("listening")))
+            throw invalid("content.mockTimeLimitSeconds","Chỉ áp dụng cho đề nhóm Listening.");
         checkNode(skill, Kind.ROOT, input, current, "content", field);
         if (scope == ExamSnapshots.Scope.SINGLE) {
             var items = input.path(field);
@@ -28,7 +30,7 @@ public class ExamEditTree {
     private void checkNode(String skill, Kind kind, ObjectNode node, JsonNode source, String path, String items) {
         boolean reading = skill.equals("reading");
         Set<String> fields = switch (kind) {
-            case ROOT -> Set.of("examTitle", items);
+            case ROOT -> Set.of("examTitle", items,"mockTimeLimitSeconds");
             case ITEM -> reading ? Set.of("id","orderIndex","title","content","questionGroups")
                     : Set.of("id","orderIndex","title","audioUrl","transcript","questionGroups");
             case GROUP -> Set.of("id","orderIndex","groupType","instruction","sharedContent","imageUrl","questions");
@@ -49,7 +51,8 @@ public class ExamEditTree {
                     throw invalid(path + "." + key, "Dạng câu hỏi không hợp lệ.");
                 }
             }
-            if (key.equals("orderIndex") || key.equals("questionNumber")) {
+            if (key.equals("mockTimeLimitSeconds") && value.isNull()) continue;
+            if (key.equals("mockTimeLimitSeconds") || key.equals("orderIndex") || key.equals("questionNumber")) {
                 if (!value.isIntegralNumber() || !value.canConvertToInt() || value.intValue() < 1)
                     throw invalid(path + "." + key, "Cần số nguyên dương.");
             } else if (!Set.of("id",items,"questionGroups","questions","answer","alternativeAnswers",

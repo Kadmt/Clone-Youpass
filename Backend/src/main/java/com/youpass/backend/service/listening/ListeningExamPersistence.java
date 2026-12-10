@@ -30,6 +30,12 @@ public class ListeningExamPersistence {
         if (hasErrors(preview.getIssues())) throw new UploadValidationException(preview.getIssues());
         Long groupId = preview.getTargetTestGroupId();
         if (groupId != null) snapshots.lockDraftGroup(groupId,"listening");
+        else if (Boolean.FALSE.equals(preview.getIsSinglePart())) {
+            if (preview.getTestTitle() == null || preview.getTestTitle().isBlank())
+                throw new IllegalArgumentException("Cần tiêu đề cho đề nhóm Listening.");
+            groupId = db.queryForObject("insert into test_groups(title,skill_type) values (?,'listening') returning id",
+                    Long.class,preview.getTestTitle().trim());
+        }
         var trackIds = new ArrayList<Long>();
         for (var track : preview.getTracks()) {
             long id = db.queryForObject("""
@@ -54,7 +60,13 @@ public class ListeningExamPersistence {
             }
             snapshots.captureListening(id,groupId,item);
         }
-        if (groupId != null) snapshots.captureGroup(groupId,false);
+        Integer seconds = preview.getMockTimeLimitSeconds();
+        if (seconds != null && (seconds < 1 || groupId == null))
+            throw new IllegalArgumentException("Thời lượng phải dương và thuộc đề nhóm Listening.");
+        if (groupId != null) {
+            snapshots.captureGroup(groupId,false);
+            if (seconds != null) snapshots.setLatestMockLimit(groupId,seconds);
+        }
         Map<String,Object> result = new LinkedHashMap<>();
         result.put("success",true);
         result.put("testGroupId",groupId);

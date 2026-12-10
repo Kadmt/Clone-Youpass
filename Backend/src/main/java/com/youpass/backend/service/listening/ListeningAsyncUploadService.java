@@ -26,7 +26,7 @@ public class ListeningAsyncUploadService {
                                        String contentType,
                                        byte[] fileBytes,
                                        String testTitle,
-                                       Long targetTestGroupId) {
+                                       Long targetTestGroupId, Integer mockTimeLimitSeconds) {
         log.info("Bắt đầu xử lý bất đồng bộ cho Task ID: {}", taskId);
 
 
@@ -47,6 +47,7 @@ public class ListeningAsyncUploadService {
                 rawPreview = new ListeningUploadPreviewDto();
             }
 
+            rawPreview.setMockTimeLimitSeconds(mockTimeLimitSeconds);
             if (testTitle != null && !testTitle.isBlank()) {
                 rawPreview.setTestTitle(testTitle);
             }
