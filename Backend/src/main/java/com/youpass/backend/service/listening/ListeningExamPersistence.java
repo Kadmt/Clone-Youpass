@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.youpass.backend.dto.listening.upload.ListeningUploadPreviewDto;
 import com.youpass.backend.exception.business.UploadValidationException;
 import com.youpass.backend.service.exam.ExamSnapshots;
+import com.youpass.backend.service.upload.ExamSources;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -23,6 +24,7 @@ public class ListeningExamPersistence {
     private final ListeningValidationService validation;
     private final ObjectMapper json;
     private final ExamSnapshots snapshots;
+    private final ExamSources sources;
 
     @Transactional
     public Map<String,Object> save(ListeningUploadPreviewDto request) {
@@ -67,6 +69,7 @@ public class ListeningExamPersistence {
             snapshots.captureGroup(groupId,false);
             if (seconds != null) snapshots.setLatestMockLimit(groupId,seconds);
         }
+        sources.link("listening", request.getSourceTaskId(), groupId, trackIds);
         Map<String,Object> result = new LinkedHashMap<>();
         result.put("success",true);
         result.put("testGroupId",groupId);

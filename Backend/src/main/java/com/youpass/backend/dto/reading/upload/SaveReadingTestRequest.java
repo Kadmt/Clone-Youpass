@@ -11,6 +11,7 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 public class SaveReadingTestRequest {
+    private String sourceTaskId;
     private String testTitle;
     private Long targetTestGroupId;
     @Builder.Default

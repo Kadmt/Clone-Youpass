@@ -25,11 +25,18 @@ import static org.junit.jupiter.api.Assertions.*;
         "spring.jpa.show-sql=false"})
 @EnabledIfEnvironmentVariable(named="EXAM_TEST_DATABASE_URL", matches="jdbc:postgresql:.+")
 class ExamEditorPostgresTest extends PostgresIntegrationTest {
+    @org.junit.jupiter.api.io.TempDir static java.nio.file.Path sourceDirectory;
+    @org.springframework.test.context.DynamicPropertySource
+    static void uploadDirectory(org.springframework.test.context.DynamicPropertyRegistry properties) {
+        properties.add("app.upload.source-dir", () -> sourceDirectory.toString());
+    }
+    @Autowired com.youpass.backend.service.upload.ExamSourceFiles sourceFiles;
     @LocalServerPort int port;
     @Autowired ObjectMapper json;
     @Autowired JwtService jwt;
     @Autowired JdbcTemplate db;
     @Autowired ExamSchemaMigration migration;
+    @Autowired com.youpass.backend.service.upload.ExamSources sources;
     @Autowired TestGroupService catalogue;
     @Autowired ExamEditorValidation editorValidation;
 
@@ -67,6 +74,54 @@ class ExamEditorPostgresTest extends PostgresIntegrationTest {
         var legacy = ok("listening/exams/SINGLE/101",null);
         assertEquals("Legacy question",legacy.at("/content/tracks/0/questionGroups/0/questions/0/questionText").asText());
         assertTrue(legacy.path("issues").toString().contains("content.tracks[0].questionGroups[0].questions[0].questionNumber"));
+    }
+
+    @Test void sourceFollowsConfirmedDraftThroughPublication() throws Exception {
+        String task = java.util.UUID.randomUUID().toString();
+        sourceFiles.save(task, "source".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        // Completed V12 preview, with no sourceTaskId embedded in its JSON.
+        db.update("insert into reading_upload_tasks(id,status) values (?,'COMPLETED')",task);
+        db.update("""
+                insert into exam_upload_inputs(task_id,skill,owner_name,filename,source_hash,finished)
+                values (?,'READING','admin','example.docx',sha256('source'::bytea),true)
+                """,task);
+        String draft = """
+                {"sourceTaskId":"%s","passages":[{"title":"Source test","content":"Sample","orderIndex":1,
+                 "questionGroups":[{"groupType":"SHORT_ANSWER","orderIndex":1,"questions":[{"questionNumber":1,
+                 "questionType":"SHORT_ANSWER","questionText":"Question","answer":{"answerKey":"sample"}}]}]}]}
+                """.formatted(task);
+        long id = ok("reading/confirm-save",draft).at("/passageIds/0").asLong();
+        assertEquals(409,request("reading/confirm-save","ADMIN",draft).statusCode());
+        String path = "reading/exams/SINGLE/" + id;
+        assertTrue(ok(path + "/sources?revision=1",null).at("/0/expiresAt").isNull());
+        assertEquals(403,request("reading/tasks/" + task + "/source","USER",null).statusCode());
+        var download = request("reading/tasks/" + task + "/source","ADMIN",null);
+        assertEquals(200,download.statusCode());
+        assertEquals("source",download.body());
+        var published = ok(path + "/publish?expectedRevision=1","");
+        assertEquals("PUBLISHED",published.path("status").asText());
+        var source = ok(path + "/sources?revision=" + published.path("revision").asLong(),null).get(0);
+        assertEquals(task,source.path("taskId").asText());
+        assertTrue(source.path("expiresAt").isTextual());
+        assertTrue(source.path("available").asBoolean());
+    }
+
+    @Test void groupSourceWaitsForFullTestEvenAfterStandalonePartIsPublished() throws Exception {
+        var group = ok("reading/exams/GROUP/100",null);
+        long item = group.at("/content/passages/0/id").asLong();
+        var task = java.util.UUID.randomUUID().toString();
+        db.update("insert into reading_upload_tasks(id,status) values (?,'COMPLETED')",task);
+        db.update("""
+                insert into exam_upload_inputs(task_id,skill,owner_name,filename,source_hash,finished)
+                values (?,'READING','admin','full.docx',sha256('docx'::bytea),true)
+                """,task);
+        sources.link("reading",task,100L,java.util.List.of(item));
+        sources.published("reading",item);
+        assertTrue(ok("reading/exams/GROUP/100/sources?revision=1",null).get(0).path("expiresAt").isNull());
+        sources.groupPublished(100L);
+        var result = ok("reading/exams/GROUP/100/sources?revision=1",null).get(0);
+        assertEquals(task,result.path("taskId").asText());
+        assertTrue(result.path("expiresAt").isTextual());
     }
 
     @Test void enforcesAdminAndSkillScope() throws Exception {

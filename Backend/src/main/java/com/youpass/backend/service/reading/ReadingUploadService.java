@@ -11,6 +11,7 @@ import com.youpass.backend.exception.business.ResourceNotFoundException;
 import com.youpass.backend.exception.system.TaskRejectException;
 import com.youpass.backend.repository.TestGroupRepository;
 import com.youpass.backend.repository.reading.*;
+import com.youpass.backend.service.upload.ExamSources;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -37,6 +38,7 @@ public class ReadingUploadService {
     private final ObjectMapper objectMapper;
     private final ReadingValidationService validationService;
     private final ExamSnapshots snapshots;
+    private final ExamSources sources;
 
     /**
      * Tạo một task mới và lưu vào DB ở trạng thái PENDING
@@ -188,6 +190,7 @@ public class ReadingUploadService {
         passageRepository.flush();
         passageIds.forEach(snapshots::captureReading);
         if (groupId != null) snapshots.captureGroup(groupId, false);
+        sources.link("reading", request.getSourceTaskId(), groupId, passageIds);
         Map<String, Object> result = new HashMap<>();
         result.put("success", true);
         result.put("message", "Đã lưu bài đọc.");

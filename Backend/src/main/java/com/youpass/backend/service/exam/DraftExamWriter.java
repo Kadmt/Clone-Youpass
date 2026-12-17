@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.youpass.backend.enums.SeverityLevel;
+import com.youpass.backend.service.upload.ExamSources;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -19,6 +20,7 @@ public class DraftExamWriter {
     private final JdbcTemplate db;
     private final ObjectMapper json;
     private final ExamSnapshots snapshots;
+    private final ExamSources sources;
     private final ExamEditorValidation validation;
     private final ExamEditTree trees;
     private final ExamCorrectionImpact impact;
@@ -283,9 +285,13 @@ public class DraftExamWriter {
             if ("RETIRED".equals(member.status())) throw protectedExam();
             db.update("update exam_item_versions set status='PUBLISHED' where id=?",member.versionId());
             db.update("update " + ExamSnapshots.itemTable(skill) + " set editor_status='PUBLISHED' where id=?",itemId);
+            sources.published(skill,itemId);
             versions.add(member.versionId());
         }
-        if (full) snapshots.saveMembership(id,(String)current.content().get("examTitle"),true,versions);
+        if (full) {
+            snapshots.saveMembership(id,(String)current.content().get("examTitle"),true,versions);
+            sources.groupPublished(id);
+        }
         return snapshots.get(skill,scope,id);
     }
 }

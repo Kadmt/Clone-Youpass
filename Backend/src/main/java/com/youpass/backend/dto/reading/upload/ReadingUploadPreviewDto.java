@@ -11,6 +11,7 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 public class ReadingUploadPreviewDto {
+    private String sourceTaskId;
     private String testTitle;
     private Boolean isSinglePart;
     private Long targetTestGroupId;

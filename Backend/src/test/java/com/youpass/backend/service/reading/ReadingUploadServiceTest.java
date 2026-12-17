@@ -90,7 +90,7 @@ class ReadingUploadServiceTest {
                 questionRepository,
                 answerRepository,
                 new ObjectMapper(),
-                new ReadingValidationService(), mock(com.youpass.backend.service.exam.ExamSnapshots.class)
+                new ReadingValidationService(), mock(com.youpass.backend.service.exam.ExamSnapshots.class), mock(com.youpass.backend.service.upload.ExamSources.class)
         );
     }
 
