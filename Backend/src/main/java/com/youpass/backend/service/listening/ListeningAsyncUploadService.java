@@ -4,7 +4,6 @@ import com.youpass.backend.dto.listening.upload.ListeningUploadPreviewDto;
 import com.youpass.backend.service.extraction.DocumentExtractionManager;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.ByteArrayInputStream;
@@ -20,7 +19,6 @@ public class ListeningAsyncUploadService {
     private final ObjectMapper objectMapper;
     private final ListeningValidationService validationService;
 
-    @Async("aiDocProcessingExecutor")
     public void processUploadTaskAsync(String taskId,
                                        String filename,
                                        String contentType,
@@ -52,15 +50,14 @@ public class ListeningAsyncUploadService {
                 rawPreview.setTestTitle(testTitle);
             }
 
-            if (targetTestGroupId != null) {
-                rawPreview.setTargetTestGroupId(targetTestGroupId);
-            }
+            rawPreview.setTargetTestGroupId(targetTestGroupId);
 
             // 3. Kiểm tra tính hợp lệ và tạo issues tại gốc preview
             taskProgressService.updateProgress(taskId, 90, "Đang kiểm tra và chuẩn hóa dữ liệu câu hỏi...");
             ListeningUploadPreviewDto finalPreview = validationService.validateAndEnrich(rawPreview);
 
             // 4. Lưu preview JSON vào Task DB và đánh dấu COMPLETED
+            finalPreview.setSourceTaskId(taskId);
             String previewJson = objectMapper.writeValueAsString(finalPreview);
             taskProgressService.completeTask(taskId, previewJson);
             log.info("Xử lý bất đồng bộ hoàn tất thành công cho Task ID: {}", taskId);

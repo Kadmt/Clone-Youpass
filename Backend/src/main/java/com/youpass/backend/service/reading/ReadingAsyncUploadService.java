@@ -5,7 +5,6 @@ import com.youpass.backend.dto.reading.upload.ReadingUploadPreviewDto;
 import com.youpass.backend.service.extraction.DocumentExtractionManager;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
 import java.io.ByteArrayInputStream;
@@ -20,11 +19,10 @@ public class ReadingAsyncUploadService {
     private final ReadingAiParserService aiParserService;
     private final ReadingValidationService validationService;
     private final ObjectMapper objectMapper;
-    private final ReadingOriginalFileStorage originalFileStorage;
+
 
 
     // hàm bất đồng bộ
-    @Async("aiDocProcessingExecutor")
     public void processUploadTaskAsync(String taskId,
                                        String filename,
                                        String contentType,
@@ -36,7 +34,7 @@ public class ReadingAsyncUploadService {
 
         try {
             taskProgressService.updateProgress(taskId, 5, "Đang khởi tạo tiến trình xử lý tài liệu...");
-            originalFileStorage.save(taskId, fileBytes);
+
 
             // 1. Trích xuất text từ file Word (.docx)
             taskProgressService.updateProgress(taskId, 15, "Đang trích xuất văn bản từ file " + filename + "...");
@@ -56,15 +54,14 @@ public class ReadingAsyncUploadService {
                 rawPreview.setTestTitle(testTitle);
             }
 
-            if (targetTestGroupId != null) {
-                rawPreview.setTargetTestGroupId(targetTestGroupId);
-            }
+            rawPreview.setTargetTestGroupId(targetTestGroupId);
 
             // 3. Kiểm tra tính hợp lệ và gắn cảnh báo needsAdminReview
             taskProgressService.updateProgress(taskId, 90, "Đang kiểm tra và chuẩn hóa dữ liệu câu hỏi...");
             ReadingUploadPreviewDto finalPreview = validationService.validateAndEnrich(rawPreview);
 
             // 4. Lưu preview JSON vào Task DB và đánh dấu COMPLETED
+            finalPreview.setSourceTaskId(taskId);
             String previewJson = objectMapper.writeValueAsString(finalPreview);
             taskProgressService.completeTask(taskId, previewJson);
             log.info("Xử lý bất đồng bộ hoàn tất thành công cho Task ID: {}", taskId);
